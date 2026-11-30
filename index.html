@@ -461,6 +461,21 @@
     .tki.auto-item{opacity:.75;background:linear-gradient(90deg,var(--auto-tint),transparent)}
     .tki.auto-item .tkt{color:var(--primary);font-style:italic}
     .auto-badge{font-size:9px;background:var(--pl);color:var(--primary);padding:1px 5px;border-radius:8px;white-space:nowrap;flex-shrink:0}
+    .task-drag{font-size:12px;color:var(--ts);cursor:grab;user-select:none;line-height:1;padding:2px 1px;flex-shrink:0}
+    .task-drag:active{cursor:grabbing}
+    .tki.dragging{opacity:.45}
+    .sel-check{display:none;width:13px;height:13px;border-radius:4px;border:2px solid var(--border);background:none;cursor:pointer;flex-shrink:0;margin-top:1px;align-items:center;justify-content:center;font-size:9px;color:var(--on-primary)}
+    body.sel-mode .sel-check{display:inline-flex}
+    body.sel-mode .tki{cursor:pointer}
+    .tki.selected{background:var(--pl);border-radius:5px}
+    .tki.selected .sel-check{background:var(--primary);border-color:var(--primary)}
+    .sec-sel{flex:0 0 auto;max-width:104px;padding:4px 5px;font-size:10px}
+    .drop-hover{outline:2px dashed var(--primary);outline-offset:-2px}
+    .bulk-bar{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:210;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shm);padding:8px 10px;gap:6px;align-items:center;max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}
+    .bulk-bar.open{display:flex}
+    .bulk-bar .bulk-label{font-size:12px;font-weight:700;white-space:nowrap}
+    .bulk-bar .btn{padding:7px 10px;font-size:11px}
+    .task-id{font-size:9px;color:var(--ts);font-family:monospace}
 
     /* automation list rows */
     .auto-row{display:flex;align-items:center;gap:8px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);font-size:12px;animation:reveal-in .3s ease both;transition:border-color .2s,box-shadow .2s,transform .2s}
@@ -752,6 +767,7 @@
       <button class="icb auto-silhouette" id="auto-btn" title="Automations" onclick="openAutoModal()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4.5 21c.4-4.1 3.2-6.5 7.5-6.5s7.1 2.4 7.5 6.5H4.5z"/></svg></button>
       <div class="tool-group" aria-label="History controls"><button class="icb" title="Undo" onclick="undoAction()">↶</button><button class="icb" title="Redo" onclick="redoAction()">↷</button><button class="icb" title="Task history" aria-label="Task history" onclick="openTaskHistory()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/></svg></button></div>
       <button class="icb" title="GPA calculator" aria-label="GPA calculator" onclick="openGpaCalculator()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5L2 9z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg></button>
+      <button class="icb" id="select-btn" title="Multi-select tasks" aria-label="Multi-select tasks" onclick="toggleSelectMode()">☑</button>
       <button class="save-btn" id="save-btn" title="Save changes" onclick="saveCurrentState()">Save</button>
       <button class="icb" id="theme-btn" title="Toggle dark mode" aria-label="Toggle dark mode" onclick="toggleTheme()">
         <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
@@ -789,6 +805,16 @@
         <button class="st" data-t="12h">12-hour</button>
         <button class="st" data-t="24h">24-hour</button>
       </div>
+    </div>
+    <div class="fg"><label>Free section</label>
+      <div class="stt" id="ss-free">
+        <button class="st" data-t="show">Visible</button>
+        <button class="st" data-t="hide">Hidden</button>
+      </div>
+      <p class="mds" style="margin:6px 0 0">Hidden files new non-class tasks in Extra Tasks.</p>
+    </div>
+    <div class="fg"><label>Bulk actions</label>
+      <button class="btn bs bfull" type="button" onclick="bulkDoneBeforeTodayUI()">Mark all before today as done</button>
     </div>
     <div class="fg"><label>Periods (P1–P7)</label>
       <div class="plist" id="splist"></div>
@@ -925,14 +951,26 @@
 <!-- TASK EDITOR MODAL -->
 <div class="mo" id="taskeditmod">
   <div class="md" style="max-width:360px">
-    <h2>Task options</h2><p class="mds" id="task-edit-subtitle">Edit, focus, or remove this task.</p>
+    <h2>Task options</h2><p class="mds" id="task-edit-subtitle">Edit, focus, or remove this task. <span class="task-id" id="task-edit-id"></span></p>
     <div class="fg"><label for="task-edit-text">Task</label><input id="task-edit-text" type="text" /></div>
     <div class="fg"><label for="task-edit-time">Time (optional)</label><input id="task-edit-time" type="time" /></div>
     <div class="mda"><button class="btn bs" onclick="closeMod('taskeditmod')">Close</button><button class="btn bp" onclick="saveTaskEdit()">Done</button></div>
     <div class="task-action-list">
       <button class="task-action" onclick="taskEditorStartTimer()"><span class="task-action-icon">◷</span>Start focus timer</button>
+      <button class="task-action" onclick="moveTaskFromEditor()"><span class="task-action-icon">↗</span>Move task</button>
+      <button class="task-action" onclick="archiveTaskFromEditor()"><span class="task-action-icon">▣</span>Archive task</button>
       <button class="task-action danger" onclick="deleteTaskFromEditor()"><span class="task-action-icon">×</span>Delete task</button>
     </div>
+  </div>
+</div>
+
+<!-- MOVE TASK MODAL -->
+<div class="mo" id="movemod">
+  <div class="md" style="max-width:380px">
+    <h2>Move task</h2><p class="mds" id="move-summary"></p>
+    <div class="fg"><label for="move-date">Date</label><input id="move-date" type="date" /></div>
+    <div class="fg"><label for="move-section">Section</label><select id="move-section"></select></div>
+    <div class="mda"><button class="btn bs" onclick="closeMod('movemod')">Cancel</button><button class="btn bp" onclick="confirmMoveModal()">Move</button></div>
   </div>
 </div>
 
@@ -1018,6 +1056,15 @@
   </form>
 </div>
 
+<div class="bulk-bar" id="bulk-bar">
+  <span class="bulk-label" id="bulk-count">0 selected</span>
+  <button class="btn bp" onclick="bulkSetSelectedDone(true)">Done</button>
+  <button class="btn bs" onclick="bulkSetSelectedDone(false)">Open</button>
+  <button class="btn bs" onclick="openMoveModalForSelection()">Move</button>
+  <button class="btn bs" onclick="bulkArchiveSelected()">Archive</button>
+  <button class="btn bd" onclick="bulkDeleteSelected()">Delete</button>
+  <button class="btn bs" onclick="toggleSelectMode(false)">Cancel</button>
+</div>
 <div id="toast"></div>
 <footer class="page-copyright">© 2026 ClasPath. All rights reserved.</footer>
 
@@ -1027,9 +1074,19 @@
 // ═══════════════════════════════════════════════════════
 const SUPA_URL = 'https://vfadmjasdxtrewzrjdzy.supabase.co';
 const SUPA_KEY = 'sb_publishable_Gq12mrVfucG_WSmmymvRdw_FCLP85HI';
-const supa = supabase.createClient(SUPA_URL, SUPA_KEY);
+const supa = supabase.createClient(SUPA_URL, SUPA_KEY, {
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: false,
+    flowType: 'implicit',
+    storage: window.localStorage,
+    storageKey: 'sb-vfadmjasdxtrewzrjdzy-auth-token'
+  }
+});
 
 let supaUser = null;   // current auth user, or null
+let authBootstrapped = false;  // guards one-time session restore on load
 let syncTimer = null;  // debounce handle for cloud sync
 let syncChain = Promise.resolve();
 let lastSyncError = null;
@@ -1125,6 +1182,7 @@ async function submitAuth(){
       if(error) throw error;
 
       if(data.session){
+        authBootstrapped = true;
         await onSignedIn(data.session.user);
       } else if(data.user){
         showAuthOk('Account created! Please sign in with your username and password.');
@@ -1137,6 +1195,7 @@ async function submitAuth(){
         if(error.message.toLowerCase().includes('invalid')) throw new Error('Incorrect username or password.');
         throw error;
       }
+      authBootstrapped = true;
       await onSignedIn(data.user);
     }
   } catch(err){
@@ -1155,10 +1214,10 @@ async function submitAuth(){
 // ── Called after successful sign-in ───────────────────
 const VALUE_MAPS = ['autoDone','dayModes','dayOv','dayOff','dayOn'];
 
-function defaultCfg(){ return { school:'early', periods:[], automations:[], viewMode:'week', timeFormat:'12h' }; }
+function defaultCfg(){ return { school:'early', periods:[], automations:[], viewMode:'week', timeFormat:'12h', hideFree:false }; }
 function defaultData(){
   return {
-    tasks:{}, freeTasks:{}, autoDone:{}, dayModes:{}, dayOv:{}, dayOff:{}, dayOn:{},
+    tasks:{}, freeTasks:{}, archive:[], autoDone:{}, dayModes:{}, dayOv:{}, dayOff:{}, dayOn:{},
     taskHistory:[], deletedIds:{}, deletedKeys:{}, keyTimes:{}, gpaCourses:[], gpaMode:'weighted'
   };
 }
@@ -1284,7 +1343,7 @@ function applyLocalDiff(previous){
   const prevData = normalizeStateData(prev.data);
   const prevCfg = normalizeStateCfg(prev.cfg);
   const deletedIds = data.deletedIds, deletedKeys = data.deletedKeys, keyTimes = data.keyTimes;
-  const liveTaskIds = new Set([...indexItems(data.tasks).keys(), ...indexItems(data.freeTasks).keys()]);
+  const liveTaskIds = new Set([...indexItems(data.tasks).keys(), ...indexItems(data.freeTasks).keys(), ...indexItems(data.archive||[]).keys()]);
 
   ['tasks','freeTasks'].forEach(name => {
     const before = indexItems(prevData[name]);
@@ -1296,6 +1355,14 @@ function applyLocalDiff(previous){
     });
     before.forEach((_, id) => { if(!liveTaskIds.has(id)) deletedIds[idStamp('task', id)] = ts; });
   });
+
+  const archiveAfter = indexItems(data.archive||[]), archiveBefore = indexItems(prevData.archive||[]);
+  archiveAfter.forEach((item, id) => {
+    const old = archiveBefore.get(id);
+    if(!old || JSON.stringify(old) !== JSON.stringify(item)) item.updatedAt = ts;
+    delete deletedIds[idStamp('archive', id)];
+  });
+  archiveBefore.forEach((_, id) => { if(!archiveAfter.has(id)) deletedIds[idStamp('archive', id)] = ts; });
 
   const gpaAfter = indexItems(data.gpaCourses), gpaBefore = indexItems(prevData.gpaCourses);
   gpaAfter.forEach((item, id) => {
@@ -1383,6 +1450,7 @@ function mergeStoredState(localState, cloudState){
     dayOff: mergeValueMaps('dayOff', cloud.dayOff, local.dayOff, cTimes, lTimes, deletedKeys),
     dayOn: mergeValueMaps('dayOn', cloud.dayOn, local.dayOn, cTimes, lTimes, deletedKeys),
     taskHistory: mergeTaskHistory(cloud.taskHistory, local.taskHistory),
+    archive: mergeItemLists(cloud.archive, local.archive, 'archive', deletedIds),
     gpaCourses: mergeItemLists(cloud.gpaCourses, local.gpaCourses, 'gpa', deletedIds),
     gpaMode: stampAt(lTimes, keyStamp('gpaMode', 'value')) >= stampAt(cTimes, keyStamp('gpaMode', 'value'))
       ? local.gpaMode : cloud.gpaMode,
@@ -1770,12 +1838,13 @@ function getStorageKey(){
 }
 
 // ─── STATE ───────────────────────────────────────────────
-let cfg = { school:'early', periods:[], automations:[], viewMode:'week', timeFormat:'12h' };
+let cfg = { school:'early', periods:[], automations:[], viewMode:'week', timeFormat:'12h', hideFree:false };
 // automations: [{id, type:'class'|'weekday'|'letter', match:periodNum|[weekdayNums]|[letters], text, time, enabled}]
 
 let data = {
   tasks:{},        // "YYYY-MM-DD_P#" → [{id,text,done}]
   freeTasks:{},    // "YYYY-MM-DD-after" → [{id,text,done,time}]  (after-school)
+  archive:[],      // archived tasks [{id,text,done,time,date,section,archivedAt}]
   autoDone:{},     // "YYYY-MM-DD:autoId" → true for completed automation occurrences
   dayModes:{},     // reversible school/free task placement snapshots by date
   dayOv:{},        // "YYYY-MM-DD" → "A".."G"
@@ -1799,7 +1868,7 @@ let historyPast = [], historyFuture = [];
 let calendarMonth = dateOnly(new Date());
 let timerSeconds = 25 * 60, timerHandle = null, timerTask = '', timerMode = 'timer', timerAlarmAt = '', timerActive = false;
 
-function taskSnapshot(){ return JSON.stringify({tasks:data.tasks,freeTasks:data.freeTasks,autoDone:data.autoDone,deletedIds:data.deletedIds,deletedKeys:data.deletedKeys,keyTimes:data.keyTimes,dayOff:data.dayOff,dayOn:data.dayOn,dayOv:data.dayOv,dayModes:data.dayModes,periods:cfg.periods}); }
+function taskSnapshot(){ return JSON.stringify({tasks:data.tasks,freeTasks:data.freeTasks,archive:data.archive,autoDone:data.autoDone,deletedIds:data.deletedIds,deletedKeys:data.deletedKeys,keyTimes:data.keyTimes,dayOff:data.dayOff,dayOn:data.dayOn,dayOv:data.dayOv,dayModes:data.dayModes,periods:cfg.periods,hideFree:cfg.hideFree}); }
 function recordHistory(){
   historyPast.push(taskSnapshot());
   if(historyPast.length > 40) historyPast.shift();
@@ -1807,10 +1876,11 @@ function recordHistory(){
 }
 function restoreTaskSnapshot(snapshot){
   const parsed=JSON.parse(snapshot);
-  data.tasks=parsed.tasks||{}; data.freeTasks=parsed.freeTasks||{}; data.autoDone=parsed.autoDone||{};
+  data.tasks=parsed.tasks||{}; data.freeTasks=parsed.freeTasks||{}; data.archive=parsed.archive||[]; data.autoDone=parsed.autoDone||{};
   data.deletedIds=stampMapValue(parsed.deletedIds); data.deletedKeys=stampMapValue(parsed.deletedKeys); data.keyTimes=stampMapValue(parsed.keyTimes);
   data.dayOff=parsed.dayOff||{}; data.dayOn=parsed.dayOn||{}; data.dayOv=parsed.dayOv||{}; data.dayModes=parsed.dayModes||{};
   cfg.periods=parsed.periods||[];
+  if(parsed.hideFree!==undefined) cfg.hideFree=!!parsed.hideFree;
   save(); renderWeek();
 }
 function undoAction(){
@@ -1885,6 +1955,9 @@ const HISTORY_META = {
   task_reopened:{icon:'repeat',label:'Task reopened'},
   task_edited:{icon:'pencil',label:'Task edited'},
   task_deleted:{icon:'trash',label:'Task deleted'},
+  task_moved:{icon:'repeat',label:'Task moved'},
+  task_archived:{icon:'trash',label:'Task archived'},
+  task_bulk_done:{icon:'check',label:'Bulk completed'},
   auto_completed:{icon:'check',label:'Automation completed'},
   auto_reopened:{icon:'repeat',label:'Automation reopened'},
   focus_started:{icon:'play',label:'Focus started'},
@@ -2103,8 +2176,7 @@ function getDayTaskSummary(ds){
     });
   }
 
-  const visibleFreeKeys = [`${ds}-free`];
-  if(!off && letter) visibleFreeKeys.push(`${ds}-lunch`,`${ds}-morning`,`${ds}-after`);
+  const visibleFreeKeys = [`${ds}-free`,`${ds}-lunch`,`${ds}-morning`,`${ds}-after`];
   visibleFreeKeys.forEach(key => {
     const stats = getTaskStatsForList(data.freeTasks[key]);
     total += stats.total;
@@ -2159,16 +2231,6 @@ function consolidateDayOffTasks(ds){
       changed=true;
     });
     delete data.tasks[key];
-    changed=true;
-  });
-  [`${ds}-after`,`${ds}-morning`,`${ds}-lunch`].forEach(key=>{
-    (data.freeTasks[key]||[]).forEach(task=>{
-      if(existing.has(String(task.id)))return;
-      data.freeTasks[freeKey].push({...task});
-      existing.add(String(task.id));
-      changed=true;
-    });
-    delete data.freeTasks[key];
     changed=true;
   });
   if(data.freeTasks[freeKey].length)data.freeTasks[freeKey].sort((a,b)=>(a.classNum||99)-(b.classNum||99));
@@ -2645,22 +2707,6 @@ function migrateLegacyWeekendTasks(){
     const date=new Date(`${ds}T12:00:00`);
     if(WE.has(date.getDay())){delete data.dayOff[ds];changed=true;}
   });
-  Object.keys(data.freeTasks||{}).forEach(key=>{
-    const match=key.match(/^(\d{4}-\d{2}-\d{2})-(after|morning|lunch)$/);
-    if(!match) return;
-    const date=new Date(`${match[1]}T12:00:00`);
-    if(!WE.has(date.getDay())&&!data.dayOff[match[1]]) return;
-    const freeKey=`${match[1]}-free`;
-    if(!Array.isArray(data.freeTasks[freeKey])) data.freeTasks[freeKey]=[];
-    const existing=new Set(data.freeTasks[freeKey].map(task=>task.id));
-    (data.freeTasks[key]||[]).forEach(task=>{
-      if(existing.has(task.id)) return;
-      data.freeTasks[freeKey].push({...task});
-      existing.add(task.id);
-    });
-    delete data.freeTasks[key];
-    changed=true;
-  });
   if(changed) save();
 }
 
@@ -2741,6 +2787,7 @@ function renderWeek(){
 
     const col=document.createElement('div');
     col.className=`dc${isWknd?' we':''}`;
+    col.dataset.date=ds;
 
     let badge='';
     if(weekendActive){
@@ -2772,9 +2819,12 @@ function renderWeek(){
     if(!off && letter) cont.appendChild(morningCard(ds));
 
     if(off){
-      cont.appendChild(freeCard(ds, isWknd?`${svgIcon('sun','icon-sm')} Weekend`:`${svgIcon('sunrise','icon-sm')} Day Off`));
+      if(!cfg.hideFree) cont.appendChild(freeCard(ds, isWknd?`${svgIcon('sun','icon-sm')} Weekend`:`${svgIcon('sunrise','icon-sm')} Day Off`));
+      cont.appendChild(afterCard(ds));
+      if((data.freeTasks[`${ds}-morning`]||[]).length) cont.appendChild(morningCard(ds));
     } else if(!letter){
-      cont.appendChild(freeCard(ds,`${svgIcon('school','icon-sm')} No School`));
+      if(!cfg.hideFree) cont.appendChild(freeCard(ds,`${svgIcon('school','icon-sm')} No School`));
+      cont.appendChild(afterCard(ds));
     } else {
       const morning=DAY_MORNING[letter];   // [B1, B2, B3]
       const afternoon=DAY_AFTERNOON[letter]; // [B4, B5]
@@ -2820,8 +2870,9 @@ function renderWeek(){
           <div class="lunch-time">${svgIcon('clock','icon-sm')} ${lunchTime()}</div>
           <ul class="tklist" id="tl-${lunchKey}" style="margin:3px 0 3px"></ul>
           <div class="ar">
-            <input class="ai" placeholder="Lunch note…" id="ti-${lunchKey}" onkeydown="if(event.key==='Enter')addFree('${ds}','lunch')"/>
-            <button class="ab" onclick="addFree('${ds}','lunch')">+</button>
+            ${sectionSelectHTML(ds,'lunch',`sec-${lunchKey}`)}
+            <input class="ai" placeholder="Lunch note…" id="ti-${lunchKey}" onkeydown="if(event.key==='Enter')addFromRow('${lunchKey}')"/>
+            <button class="ab" onclick="addFromRow('${lunchKey}')">+</button>
           </div>
         </div>
       `;
@@ -2875,13 +2926,14 @@ function renderWeek(){
 
       // Extra Tasks
       cont.appendChild(afterCard(ds));
-      if((data.freeTasks[`${ds}-free`]||[]).length) cont.appendChild(freeCard(ds,`${svgIcon('home','icon-sm')} Free Tasks`));
+      if(!cfg.hideFree&&(data.freeTasks[`${ds}-free`]||[]).length) cont.appendChild(freeCard(ds,`${svgIcon('home','icon-sm')} Free Tasks`));
     }
 
     col.appendChild(cont);
     grid.appendChild(col);
   }
 
+  bindTaskDropDelegates(grid);
   restoreOpenSlotKeys();
   if(centerDayColumnOnRender){
     const wrapper=grid.parentElement;
@@ -2936,8 +2988,9 @@ function buildSlot(ds, pNum, slotPos, letter){
         ${showTasks?`
         <ul class="tklist" id="tl-${taskKey}"></ul>
         <div class="ar">
-          <input class="ai" placeholder="Add task…" id="ti-${taskKey}" onkeydown="if(event.key==='Enter')addTask('${taskKey}')"/>
-          <button class="ab" onclick="addTask('${taskKey}')">+</button>
+          ${sectionSelectHTML(ds,`P${pNum}`,`sec-${taskKey}`)}
+          <input class="ai" placeholder="Add task…" id="ti-${taskKey}" onkeydown="if(event.key==='Enter')addFromRow('${taskKey}')"/>
+          <button class="ab" onclick="addFromRow('${taskKey}')">+</button>
         </div>`:'<p style="font-size:10px;color:var(--ts);font-style:italic">Tasks shared with first period ↑</p>'}
       </div>
     `;
@@ -2994,8 +3047,9 @@ function buildOffSlot(ds, pDef, displaced){
     <div class="slot-bd">
       <ul class="tklist" id="tl-${taskKey}"></ul>
       <div class="ar">
-        <input class="ai" placeholder="Add work for this class…" id="ti-${taskKey}" onkeydown="if(event.key==='Enter')addTask('${taskKey}')"/>
-        <button class="ab" onclick="addTask('${taskKey}')">+</button>
+        ${sectionSelectHTML(ds,`P${pDef.num}`,`sec-${taskKey}`)}
+        <input class="ai" placeholder="Add work for this class…" id="ti-${taskKey}" onkeydown="if(event.key==='Enter')addFromRow('${taskKey}')"/>
+        <button class="ab" onclick="addFromRow('${taskKey}')">+</button>
       </div>
     </div>
   `;
@@ -3022,8 +3076,9 @@ function freeCard(ds, label){
     <div class="slot-bd">
       <ul class="tklist" id="tl-${ds}-free"></ul>
       <div class="ar">
-        <input class="ai" placeholder="${placeholder}" id="ti-${ds}-free" onkeydown="if(event.key==='Enter')addFree('${ds}','free')"/>
-        <button class="ab" onclick="addFree('${ds}','free')">+</button>
+        ${sectionSelectHTML(ds,'after',`sec-${ds}-free`)}
+        <input class="ai" placeholder="${placeholder}" id="ti-${ds}-free" onkeydown="if(event.key==='Enter')addFromRow('${ds}-free')"/>
+        <button class="ab" onclick="addFromRow('${ds}-free')">+</button>
       </div>
     </div>
   `;
@@ -3146,7 +3201,8 @@ function afterCard(ds){
   const el=document.createElement('div');
   el.className=`after${expandedListKeys.has(fKey)?'':' collapsed'}`;
   el.dataset.key=fKey;
-  const autoItems=getAutoTasksForAfter(new Date(ds+'T12:00:00'));
+  const offDay=isDayOff(new Date(ds+'T12:00:00'));
+  const autoItems=(offDay&&!cfg.hideFree)?[]:getAutoTasksForAfter(new Date(ds+'T12:00:00'));
   const totalTasks=tasks.length+autoItems.length;
   const doneTasks=tasks.filter(t=>t.done).length+autoItems.filter(t=>isAutoDone(t.date,t.id)).length;
   const badgeClass=totalTasks===0?'empty':doneTasks===totalTasks?'done-all':'';
@@ -3157,9 +3213,10 @@ function afterCard(ds){
     <div class="after-content">
       <ul class="tklist" id="tl-${fKey}"></ul>
       <div class="after-input-row">
+      ${sectionSelectHTML(ds,'after',`sec-${fKey}`)}
       <input class="ai" placeholder="Activity or note…" id="ti-${fKey}"
-        onkeydown="if(event.key==='Enter')addAfter('${ds}')"/>
-      <button class="ab" onclick="addAfter('${ds}')">+</button>
+        onkeydown="if(event.key==='Enter')addFromRow('${fKey}')"/>
+      <button class="ab" onclick="addFromRow('${fKey}')">+</button>
       </div>
     </div>
   `;
@@ -3184,9 +3241,10 @@ function morningCard(ds){
     <div class="after-content">
       <ul class="tklist" id="tl-${fKey}"></ul>
       <div class="after-input-row">
+      ${sectionSelectHTML(ds,'morning',`sec-${fKey}`)}
       <input class="ai" placeholder="Morning task or note…" id="ti-${fKey}"
-        onkeydown="if(event.key==='Enter')addFree('${ds}','morning')"/>
-      <button class="ab" onclick="addFree('${ds}','morning')">+</button>
+        onkeydown="if(event.key==='Enter')addFromRow('${fKey}')"/>
+      <button class="ab" onclick="addFromRow('${fKey}')">+</button>
       </div>
     </div>
   `;
@@ -3209,9 +3267,12 @@ function renderMorningTasks(el,fKey){
     el.appendChild(li);
   });
   tasks.forEach(t=>{
-    const li=document.createElement('li'); li.className='tki';
-    const timeLabel=t.time?`<span class="task-time">${formatClockTime(t.time)}</span>`:'';
-    li.innerHTML=`<div class="tkc${t.done?' done':''}" onclick="toggleFree('${fKey}',${t.id})" tabindex="0"></div>${timeLabel}${taskClassBadge(t)}<span class="tkt${t.done?' done':''}">${esc(t.text)}</span><span class="task-tools"><button class="task-settings-btn" onclick="openTaskEditor('free','${fKey}',${t.id})" title="Task options">${svgIcon('gear','icon-sm')}</button></span>`;
+    const li=document.createElement('li');
+    li.className=`tki${selectedTasks.has(`${fKey}|${t.id}`)?' selected':''}`;
+    li.dataset.key=fKey; li.dataset.id=t.id; li.draggable=!multiSelectMode;
+    li.setAttribute('ondragstart',`taskDragStart(event,'${fKey}',${t.id})`);
+    li.setAttribute('onclick',`if(multiSelectMode)toggleTaskSelection('${fKey}',${t.id})`);
+    li.innerHTML=taskRowHTML(fKey,t,true);
     el.appendChild(li);
   });
 }
@@ -3461,6 +3522,7 @@ function openTaskEditor(kind,key,id){
   taskEditState={kind,key,id,historyRecorded:false,loggedEdit:false};
   document.getElementById('task-edit-text').value=task.text||'';
   document.getElementById('task-edit-time').value=task.time||'';
+  const idLabel=document.getElementById('task-edit-id'); if(idLabel)idLabel.textContent=`id ${task.id}`;
   bindTaskTimePicker();
   const textInput=document.getElementById('task-edit-text');
   const timeInput=document.getElementById('task-edit-time');
@@ -3551,9 +3613,12 @@ function renderTasks(el,key){
   });
   // Real tasks
   tasks.forEach(t=>{
-    const li=document.createElement('li'); li.className='tki';
-    const timeLabel=t.time?`<span class="task-time">${formatClockTime(t.time)}</span>`:'';
-    li.innerHTML=`<div class="tkc${t.done?' done':''}" onclick="toggleTask('${key}',${t.id})" tabindex="0"></div>${timeLabel}<span class="tkt${t.done?' done':''}">${esc(t.text)}</span><span class="task-tools"><button class="task-settings-btn" onclick="openTaskEditor('task','${key}',${t.id})" title="Task options">${svgIcon('gear','icon-sm')}</button></span>`;
+    const li=document.createElement('li');
+    li.className=`tki${selectedTasks.has(`${key}|${t.id}`)?' selected':''}`;
+    li.dataset.key=key; li.dataset.id=t.id; li.draggable=!multiSelectMode;
+    li.setAttribute('ondragstart',`taskDragStart(event,'${key}',${t.id})`);
+    li.setAttribute('onclick',`if(multiSelectMode)toggleTaskSelection('${key}',${t.id})`);
+    li.innerHTML=taskRowHTML(key,t,false);
     el.appendChild(li);
   });
 }
@@ -3562,6 +3627,261 @@ function taskClassBadge(task){
   const period=cfg.periods.find(item=>item.num===Number(task.classNum));
   const label=period?.name?`P${task.classNum} · ${period.name}`:`P${task.classNum}`;
   return `<span class="task-class" title="${esc(label)}">${esc(label)}</span>`;
+}
+function uiTaskStore(key){ return String(key).includes('_P') ? 'tasks' : 'freeTasks'; }
+function uiTaskList(key){ return (data[uiTaskStore(key)]||{})[key]||[]; }
+function uiFindTask(key,id){ return uiTaskList(key).find(t=>t.id==id); }
+function uiResolveTarget(ds,section){
+  const value=String(section||'after').trim();
+  const off=isDayOff(new Date(ds+'T12:00:00'));
+  const p=String(value).match(/^P(\d{1,2})$/i);
+  if(p){
+    const n=Number(p[1]);
+    if(off&&cfg.hideFree) return {list:'freeTasks',key:`${ds}-after`,classNum:n};
+    if(off) return {list:'freeTasks',key:`${ds}-free`,classNum:n};
+    return {list:'tasks',key:`${ds}_P${n}`,classNum:null};
+  }
+  const aliases={lunch:'lunch',morning:'morning',morn:'morning',after:'after',extra:'after',free:'free'};
+  let a=aliases[String(value).toLowerCase()]||'after';
+  if(a==='free'&&cfg.hideFree)a='after';
+  return {list:'freeTasks',key:`${ds}-${a}`,classNum:null};
+}
+function sectionOptions(ds){
+  const opts=(cfg.periods||[]).slice().sort((a,b)=>Number(a.num)-Number(b.num))
+    .map(p=>({v:`P${p.num}`,t:`P${p.num}${p.name?' · '+p.name:''}`}));
+  opts.push({v:'lunch',t:'Lunch'},{v:'morning',t:'Morning Tasks'},{v:'after',t:'Extra Tasks'});
+  if(!cfg.hideFree)opts.push({v:'free',t:isDayOff(new Date(ds+'T12:00:00'))?'Weekend / Day Off':'Free'});
+  return opts;
+}
+function sectionSelectHTML(ds,selected,id){
+  const opts=sectionOptions(ds);
+  const value=opts.some(o=>o.v===selected)?selected:'after';
+  return `<select class="ai sec-sel" id="${id}" aria-label="Section">${opts.map(o=>`<option value="${o.v}"${o.v===value?' selected':''}>${esc(o.t)}</option>`).join('')}</select>`;
+}
+function addFromRow(key){
+  const inp=document.getElementById(`ti-${key}`);
+  const sel=document.getElementById(`sec-${key}`);
+  const txt=inp?.value?.trim?.(); if(!txt)return;
+  const ds=String(key).slice(0,10);
+  const target=uiResolveTarget(ds,sel?.value||'after');
+  recordHistory();
+  const task={id:Date.now()+Math.random(),text:txt,done:false,time:''};
+  if(target.classNum)task.classNum=target.classNum;
+  if(!data[target.list][target.key])data[target.list][target.key]=[];
+  data[target.list][target.key].push(task);
+  if(target.list==='freeTasks'&&task.classNum)data[target.list][target.key].sort((a,b)=>(a.classNum||99)-(b.classNum||99));
+  logTaskEvent('task_added',txt,{where:describeTaskKey(target.key)});
+  inp.value=''; save(); renderWeek();
+}
+function taskRowHTML(key,t,showClass){
+  const kind=uiTaskStore(key)==='tasks'?'task':'free';
+  const done=t.done?' done':'';
+  const timeLabel=t.time?`<span class="task-time">${formatClockTime(t.time)}</span>`:'';
+  const badge=showClass?taskClassBadge(t):'';
+  return `<div class="tkc${done}" onclick="event.stopPropagation();setTaskDone('${key}',${t.id},${t.done?'false':'true'})" tabindex="0" title="Mark ${t.done?'open':'done'}"></div><span class="sel-check" onclick="event.stopPropagation();toggleTaskSelection('${key}',${t.id})" title="Select task">✓</span><span class="task-drag" draggable="true" ondragstart="taskDragStart(event,'${key}',${t.id})" title="Drag to move">⋮⋮</span>${timeLabel}${badge}<span class="tkt${done}">${esc(t.text)}</span><span class="task-tools"><button class="task-settings-btn" onclick="event.stopPropagation();openTaskEditor('${kind}','${key}',${t.id})" title="Task options · id=${t.id}">${svgIcon('gear','icon-sm')}</button></span>`;
+}
+function setTaskDone(key,id,done){
+  const t=uiFindTask(key,id); if(!t||t.done===!!done)return;
+  recordHistory(); t.done=!!done;
+  logTaskEvent(t.done?'task_completed':'task_reopened',t.text,{where:describeTaskKey(key)});
+  save(); renderWeek();
+}
+function uiMoveTask(fromKey,id,toKey){
+  if(fromKey===toKey)return false;
+  const store=uiTaskStore(fromKey), list=data[store][fromKey]||[];
+  const idx=list.findIndex(t=>t.id==id); if(idx<0)return false;
+  recordHistory();
+  const [task]=list.splice(idx,1); if(!list.length)delete data[store][fromKey];
+  const sourceP=String(fromKey).match(/_P(\d+)$/);
+  const toStore=uiTaskStore(toKey);
+  if(!data[toStore][toKey])data[toStore][toKey]=[];
+  if(toStore==='tasks')delete task.classNum;
+  else if(sourceP&&(toKey.endsWith('-free')||toKey.endsWith('-after')))task.classNum=Number(sourceP[1]);
+  else delete task.classNum;
+  data[toStore][toKey].push(task);
+  if(toStore==='freeTasks'&&task.classNum)data[toStore][toKey].sort((a,b)=>(a.classNum||99)-(b.classNum||99));
+  logTaskEvent('task_moved',task.text,{where:describeTaskKey(toKey),from:describeTaskKey(fromKey)});
+  return true;
+}
+function uiMoveTasks(refs,ds,section){
+  const target=uiResolveTarget(ds,section);
+  let moved=0; refs.forEach(ref=>{if(uiMoveTask(ref.key,ref.id,target.key))moved++;});
+  if(moved){save();renderWeek();clearSelection();toast(`Moved ${moved} task${moved!==1?'s':''}`);}
+}
+function uiArchiveTask(key,id){
+  const store=uiTaskStore(key), list=data[store][key]||[];
+  const idx=list.findIndex(t=>t.id==id); if(idx<0)return false;
+  recordHistory();
+  const [task]=list.splice(idx,1); if(!list.length)delete data[store][key];
+  if(!Array.isArray(data.archive))data.archive=[];
+  data.archive.push({...task,archivedAt:Date.now(),fromKey:key});
+  logTaskEvent('task_archived',task.text,{where:describeTaskKey(key)});
+  return true;
+}
+function uiDeleteTask(key,id){
+  const store=uiTaskStore(key), list=data[store][key]||[];
+  const idx=list.findIndex(t=>t.id==id); if(idx<0)return false;
+  recordHistory();
+  const [task]=list.splice(idx,1); if(!list.length)delete data[store][key];
+  logTaskEvent('task_deleted',task.text,{where:describeTaskKey(key)});
+  return true;
+}
+function uiBulkDoneBefore(ds){
+  const due=termTaskEntries().filter(e=>e.ds<ds&&!e.item.done);
+  if(!due.length)return 0;
+  recordHistory();
+  due.forEach(e=>{e.item.done=true;logTaskEvent('task_completed',e.item.text,{where:describeTaskKey(e.key)});});
+  logTaskEvent('task_bulk_done',`${due.length} task${due.length!==1?'s':''}`,{where:`before ${ds}`});
+  save(); renderWeek();
+  return due.length;
+}
+let multiSelectMode=false;
+const selectedTasks=new Set();
+let pendingMoveRefs=[];
+let draggingTask=null;
+function selectionRef(value){ const [key,id]=String(value).split('|'); return {key,id:Number(id)}; }
+function selectedRefs(){ return [...selectedTasks].map(selectionRef).filter(ref=>uiFindTask(ref.key,ref.id)); }
+function updateBulkBar(){
+  const bar=document.getElementById('bulk-bar');
+  if(bar)bar.classList.toggle('open',multiSelectMode&&selectedTasks.size>0);
+  const count=document.getElementById('bulk-count');
+  if(count)count.textContent=`${selectedTasks.size} selected`;
+  const btn=document.getElementById('select-btn');
+  if(btn)btn.classList.toggle('active',multiSelectMode);
+}
+function clearSelection(){
+  selectedTasks.clear();
+  document.querySelectorAll('.tki.selected').forEach(el=>el.classList.remove('selected'));
+  updateBulkBar();
+}
+function toggleSelectMode(force){
+  const next=force===undefined?!multiSelectMode:!!force;
+  multiSelectMode=next;
+  document.body.classList.toggle('sel-mode',next);
+  if(!next)selectedTasks.clear();
+  updateBulkBar(); renderWeek();
+}
+function toggleTaskSelection(key,id){
+  const ref=`${key}|${id}`;
+  if(selectedTasks.has(ref))selectedTasks.delete(ref); else selectedTasks.add(ref);
+  document.querySelectorAll('.tki').forEach(el=>{
+    if(el.dataset.key===key&&el.dataset.id==id)el.classList.toggle('selected',selectedTasks.has(ref));
+  });
+  updateBulkBar();
+}
+function bulkSetSelectedDone(done){
+  const refs=selectedRefs();
+  let changed=0;
+  if(refs.length){
+    recordHistory();
+    refs.forEach(ref=>{
+      const task=uiFindTask(ref.key,ref.id);
+      if(!task||task.done===!!done)return;
+      task.done=!!done; changed++;
+      logTaskEvent(task.done?'task_completed':'task_reopened',task.text,{where:describeTaskKey(ref.key)});
+    });
+    if(changed){save();renderWeek();toast(`${changed} task${changed!==1?'s':''} marked ${done?'done':'open'}`);}
+  }
+  clearSelection();
+}
+function bulkArchiveSelected(){
+  const refs=selectedRefs();
+  let changed=0; refs.forEach(ref=>{if(uiArchiveTask(ref.key,ref.id))changed++;});
+  if(changed){save();renderWeek();toast(`${changed} task${changed!==1?'s':''} archived`);}
+  clearSelection();
+}
+function bulkDeleteSelected(){
+  const refs=selectedRefs();
+  let changed=0; refs.forEach(ref=>{if(uiDeleteTask(ref.key,ref.id))changed++;});
+  if(changed){save();renderWeek();toast(`${changed} task${changed!==1?'s':''} deleted`);}
+  clearSelection();
+}
+function bulkDoneBeforeTodayUI(){
+  if(!confirm('Mark all tasks before today as done?'))return false;
+  const n=uiBulkDoneBefore(toDS(new Date()));
+  toast(n?`Marked ${n} earlier task${n!==1?'s':''} done`:'No earlier open tasks');
+  return true;
+}
+function taskDragStart(event,key,id){
+  if(multiSelectMode){event.preventDefault();return;}
+  draggingTask={key,id:Number(id)};
+  if(event.dataTransfer){event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',`${key}|${id}`);}
+  document.body.classList.add('task-dragging');
+}
+function dragDataRef(text){
+  if(!text||!String(text).includes('|'))return null;
+  const [key,id]=String(text).split('|');
+  return {key,id:Number(id)};
+}
+function dropTargetFromEvent(event){
+  const section=event.target?.closest?.('[data-key]');
+  if(section&&/^\d{4}-\d{2}-\d{2}(?:_P\d+|-free|-lunch|-morning|-after)$/.test(section.dataset.key||'')){
+    return {el:section,key:section.dataset.key};
+  }
+  const day=event.target?.closest?.('.dc[data-date]');
+  if(day)return {el:day,key:`${day.dataset.date}-after`};
+  return null;
+}
+function clearDropHover(){ document.querySelectorAll('.drop-hover').forEach(el=>el.classList.remove('drop-hover')); }
+function bindTaskDropDelegates(grid){
+  if(!grid||grid.dataset.dropBound)return;
+  grid.dataset.dropBound='1';
+  grid.addEventListener('dragover',event=>{
+    const target=dropTargetFromEvent(event);
+    if(!target)return;
+    event.preventDefault(); clearDropHover(); target.el.classList.add('drop-hover');
+  });
+  grid.addEventListener('dragleave',event=>{
+    if(!event.relatedTarget||!grid.contains(event.relatedTarget))clearDropHover();
+  });
+  grid.addEventListener('dragend',()=>{
+    draggingTask=null; document.body.classList.remove('task-dragging'); clearDropHover();
+  });
+  grid.addEventListener('drop',event=>{
+    const target=dropTargetFromEvent(event);
+    if(!target)return;
+    event.preventDefault(); clearDropHover();
+    const ref=draggingTask||dragDataRef(event.dataTransfer?.getData('text/plain'));
+    draggingTask=null; document.body.classList.remove('task-dragging');
+    if(ref&&uiMoveTask(ref.key,ref.id,target.key)){save();renderWeek();toast('Task moved');}
+  });
+}
+function openMoveModal(refs,defaultDs){
+  if(!refs||!refs.length)return;
+  pendingMoveRefs=refs;
+  const ds=defaultDs||toDS(new Date());
+  const dateInput=document.getElementById('move-date'); if(dateInput)dateInput.value=ds;
+  const sectionSelect=document.getElementById('move-section');
+  if(sectionSelect)sectionSelect.innerHTML=sectionOptions(ds).map(o=>`<option value="${o.v}">${esc(o.t)}</option>`).join('');
+  const summary=document.getElementById('move-summary');
+  if(summary){
+    const single=refs.length===1?uiFindTask(refs[0].key,refs[0].id):null;
+    summary.textContent=single?`Move “${single.text||'task'}” to:`:`Move ${refs.length} selected tasks to:`;
+  }
+  openMod('movemod');
+}
+function confirmMoveModal(){
+  const ds=document.getElementById('move-date')?.value||toDS(new Date());
+  const section=document.getElementById('move-section')?.value||'after';
+  const refs=pendingMoveRefs.slice(); pendingMoveRefs=[];
+  closeMod('movemod');
+  if(refs.length)uiMoveTasks(refs,ds,section);
+}
+function openMoveModalForSelection(){
+  const refs=selectedRefs();
+  if(refs.length)openMoveModal(refs,refs[0].key.slice(0,10));
+}
+function moveTaskFromEditor(){
+  if(!taskEditState)return;
+  const ref={key:taskEditState.key,id:taskEditState.id};
+  closeMod('taskeditmod');
+  openMoveModal([ref],ref.key.slice(0,10));
+}
+function archiveTaskFromEditor(){
+  if(!taskEditState)return;
+  const ref={key:taskEditState.key,id:taskEditState.id};
+  closeMod('taskeditmod');
+  if(uiArchiveTask(ref.key,ref.id)){save();renderWeek();toast('Task archived');}
 }
 
 function renderFreeTasks(el,fKey){
@@ -3594,9 +3914,12 @@ function renderFreeTasks(el,fKey){
     el.appendChild(li);
   });
   tasks.forEach(t=>{
-    const li=document.createElement('li'); li.className='tki';
-    const timeLabel=t.time?`<span class="task-time">${formatClockTime(t.time)}</span>`:'';
-    li.innerHTML=`<div class="tkc${t.done?' done':''}" onclick="toggleFree('${fKey}',${t.id})" tabindex="0"></div>${timeLabel}${taskClassBadge(t)}<span class="tkt${t.done?' done':''}">${esc(t.text)}</span><span class="task-tools"><button class="task-settings-btn" onclick="openTaskEditor('free','${fKey}',${t.id})" title="Task options">${svgIcon('gear','icon-sm')}</button></span>`;
+    const li=document.createElement('li');
+    li.className=`tki${selectedTasks.has(`${fKey}|${t.id}`)?' selected':''}`;
+    li.dataset.key=fKey; li.dataset.id=t.id; li.draggable=!multiSelectMode;
+    li.setAttribute('ondragstart',`taskDragStart(event,'${fKey}',${t.id})`);
+    li.setAttribute('onclick',`if(multiSelectMode)toggleTaskSelection('${fKey}',${t.id})`);
+    li.innerHTML=taskRowHTML(fKey,t,true);
     el.appendChild(li);
   });
 }
@@ -3606,7 +3929,8 @@ function renderAfterTasks(el,fKey){
   let autoItems=[];
   try{
     const ds=fKey.replace('-after','');
-    autoItems=getAutoTasksForAfter(new Date(ds+'T12:00:00'));
+    const offDay=isDayOff(new Date(ds+'T12:00:00'));
+    autoItems=(offDay&&!cfg.hideFree)?[]:getAutoTasksForAfter(new Date(ds+'T12:00:00'));
   }catch(e){}
   el.innerHTML='';
   autoItems.forEach(t=>{
@@ -3615,9 +3939,12 @@ function renderAfterTasks(el,fKey){
     el.appendChild(li);
   });
   tasks.forEach(t=>{
-    const li=document.createElement('li'); li.className='tki';
-    const timeLabel=t.time?`<span class="task-time">${formatClockTime(t.time)}</span>`:'';
-    li.innerHTML=`<div class="tkc${t.done?' done':''}" onclick="toggleFree('${fKey}',${t.id})" tabindex="0"></div>${timeLabel}${taskClassBadge(t)}<span class="tkt${t.done?' done':''}">${esc(t.text)}</span><span class="task-tools"><button class="task-settings-btn" onclick="openTaskEditor('free','${fKey}',${t.id})" title="Task options">${svgIcon('gear','icon-sm')}</button></span>`;
+    const li=document.createElement('li');
+    li.className=`tki${selectedTasks.has(`${fKey}|${t.id}`)?' selected':''}`;
+    li.dataset.key=fKey; li.dataset.id=t.id; li.draggable=!multiSelectMode;
+    li.setAttribute('ondragstart',`taskDragStart(event,'${fKey}',${t.id})`);
+    li.setAttribute('onclick',`if(multiSelectMode)toggleTaskSelection('${fKey}',${t.id})`);
+    li.innerHTML=taskRowHTML(fKey,t,true);
     el.appendChild(li);
   });
 }
@@ -3767,6 +4094,8 @@ function applySettingsFromUI(){
   if(school)cfg.school=school.dataset.t;
   const timeFormat=document.querySelector('#ss-time-format .st.active')?.dataset.t;
   cfg.timeFormat=timeFormat==='24h'?'24h':'12h';
+  const free=document.querySelector('#ss-free .st.active')?.dataset.t;
+  cfg.hideFree=free==='hide';
   save();
   if(document.getElementById('screen-app')?.classList.contains('active')) renderWeek();
 }
@@ -3786,6 +4115,11 @@ function initSettings(){
     t.classList.add('active');
     applySettingsFromUI();
   }));
+  document.querySelectorAll('#ss-free .st').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('#ss-free .st').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    applySettingsFromUI();
+  }));
   document.querySelectorAll('.mo').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeMod(o.id)}));
   document.addEventListener('keydown',e=>{
     if(e.key!=='Escape')return;
@@ -3797,6 +4131,7 @@ function initSettings(){
 function openSettings(){
   document.querySelectorAll('#ss-school .st').forEach(t=>t.classList.toggle('active',t.dataset.t===cfg.school));
   document.querySelectorAll('#ss-time-format .st').forEach(t=>t.classList.toggle('active',t.dataset.t===(cfg.timeFormat||'12h')));
+  document.querySelectorAll('#ss-free .st').forEach(t=>t.classList.toggle('active',t.dataset.t===(cfg.hideFree?'hide':'show')));
   buildPForm('splist');
   const sob = document.getElementById('signout-btn');
   if(sob) sob.style.display = supaUser ? '' : 'none';
@@ -3806,6 +4141,8 @@ function saveSets(){
   const t=document.querySelector('#ss-school .st.active'); if(t)cfg.school=t.dataset.t;
   const timeFormat=document.querySelector('#ss-time-format .st.active')?.dataset.t;
   cfg.timeFormat=timeFormat==='24h'?'24h':'12h';
+  const free=document.querySelector('#ss-free .st.active')?.dataset.t;
+  cfg.hideFree=free==='hide';
   collectP('splist'); save(); closeMod('setmod'); renderWeek(); toast('Settings saved ✓');
 }
 function clearAll(){
@@ -4417,15 +4754,22 @@ function termHelp(){
   termPrint('ClasPath terminal — all commands','cmd');
   [
     'QUICK ADD',
-    '  YYYY-MM-DD P3 Finish essay [at 9:30 PM]',
+    '  YYYY-MM-DD [target] Message [at 9:30 PM]   (default target: after / Extra Tasks)',
     '  dates: YYYY-MM-DD, today, tom, tomorrow, yesterday, or a weekday',
-    '  targets: P1–P7, free, after, morning, lunch',
+    '  targets: P1–P7, free, after|extra, morning, lunch',
+    '  weekends keep the chosen target instead of forcing everything into Free',
     '',
     'ITEMS',
-    '  tasks [all|open|done]  ·  list <date> [target]',
-    '  done <date> <target> <#|text>',
-    '  edit <date> <target> <#|text> New text [at HH:MM]  ·  del <date> <target> <#|text>',
-    '  focus <date> <target> <#|text>  ·  open|close <date> <target>',
+    '  tasks [all|open|done|archived|read]  ·  list <date> [target]   (read = full read-only list)',
+    '  setdone|setundone <date> <target> <id|#n|text>  ·  setdone id=<id>',
+    '  done/check = setdone  ·  undone/reopen/uncheck = setundone',
+    '  move <date> <target> <id|#n|text> to <date> <target>  ·  move <id> to <date> <target>',
+    '  archive|arch <date> <target> <id|text>  ·  archive <id|text>',
+    '  archives|archived  ·  unarchive|restore <id|text>',
+    '  donebefore|bulkdone <date> [target]  ·  free on|off|show|hide|status',
+    '  edit <date> <target> <id|#n|text> New text [at HH:MM]  ·  del <date> <target> <id|#n|text>',
+    '  focus <date> <target> <id|#n|text>  ·  open|close <date> <target>',
+    '  #n = position in a section; id=<id> = unique ID shown by list/tasks',
     '  undo  ·  redo  ·  save  ·  sync  ·  clear  ·  clearall  ·  signout',
     '',
     'DAY / SCHEDULE',
@@ -4539,8 +4883,16 @@ function termParsePeriod(token){
   const n=Number(s);
   return n>=1&&n<=7?n:null;
 }
+function termTargetToken(token){
+  return String(token||'').trim().toLowerCase().replace(/^class:/,'').replace(/^period:/,'').replace(/:$/,'').trim();
+}
+function termIsTarget(token){
+  const t=termTargetToken(token);
+  if(/^p\d{1,2}$/i.test(t))return !!termParsePeriod(t);
+  return ['free','after','extra','extratasks','homework','hw','morning','morn','lunch'].includes(t);
+}
 function termResolveTarget(ds,token){
-  const t=String(token||'').toLowerCase();
+  const t=termTargetToken(token)||'after';
   const date=new Date(ds+'T12:00:00');
   const off=isDayOff(date);
   const p=/^p\d{1,2}$/i.test(t)?termParsePeriod(t):null;
@@ -4548,11 +4900,9 @@ function termResolveTarget(ds,token){
     if(off)return {list:'freeTasks',key:`${ds}-free`,classNum:p,label:`P${p}`};
     return {list:'tasks',key:`${ds}_P${p}`,classNum:null,label:`P${p}`};
   }
-  const aliases={free:'free',hw:'free',homework:'free',after:'after',extra:'after',morning:'morning',morn:'morning',lunch:'lunch'};
-  const a=aliases[t];
-  if(!a)return null;
-  if(off)return {list:'freeTasks',key:`${ds}-free`,classNum:null,label:'free'};
-  if(a==='free'&&getDayLetter(date))return {list:'freeTasks',key:`${ds}-after`,classNum:null,label:'after'};
+  const aliases={free:'free',hw:'after',homework:'after',after:'after',extra:'after',extratasks:'after',morning:'morning',morn:'morning',lunch:'lunch'};
+  const a=aliases[t]||'after';
+  if(a==='free'&&cfg.hideFree)return {list:'freeTasks',key:`${ds}-after`,classNum:null,label:'after',note:'Free is hidden; saved to Extra Tasks'};
   return {list:'freeTasks',key:`${ds}-${a}`,classNum:null,label:a};
 }
 function termStoreFor(target){return target.list==='tasks'?data.tasks:data.freeTasks;}
@@ -4567,7 +4917,7 @@ function termAddItem(ds,target,text,time){
   logTaskEvent('task_added',text,{where:describeTaskKey(target.key)});
   save();
   renderWeek();
-  termPrint(`Added ${ds} ${target.label}: ${text}${time?' @ '+formatClockTime(time):''}`,'ok');
+  termPrint(`Added id=${item.id} ${ds} ${target.label}: ${text}${time?' @ '+formatClockTime(time):''}${target.note?' ('+target.note+')':''}`,'ok');
   return item;
 }
 function termPullTrailingTime(parts){
@@ -4577,7 +4927,7 @@ function termPullTrailingTime(parts){
     if(parsed)return {time:parsed,parts:p.slice(0,-2)};
   }
   const last=String(p[p.length-1]||'').toLowerCase();
-  if(p.length&&(/:/.test(last)||/\d\s*(a|p)\.?m\.?$/.test(last)||['noon','midnight'].includes(last))){
+  if(p.length&&(/^\d{1,2}:\d{2}(?:\s*[ap]\.?m\.?)?$/.test(last)||/\d\s*(a|p)\.?m\.?$/.test(last)||['noon','midnight'].includes(last))){
     const parsed=termParseTime(last);
     if(parsed)return {time:parsed,parts:p.slice(0,-1)};
   }
@@ -4598,12 +4948,12 @@ function termAddFromTokens(tokens){
     const trailing=termPullTrailingTime(parts);
     if(trailing.time){time=trailing.time;parts=trailing.parts;}
   }
-  if(parts.length<3)throw new Error('Usage: YYYY-MM-DD P3 Message [at HH:MM]');
+  if(parts.length<2)throw new Error('Usage: YYYY-MM-DD [target] Message [at HH:MM]');
   const ds=termParseDate(parts[0]);
   if(!ds)throw new Error('Invalid date: '+parts[0]);
-  const target=termResolveTarget(ds,parts[1]);
-  if(!target)throw new Error('Unknown target: '+parts[1]);
-  const text=parts.slice(2).join(' ').trim();
+  const hasTarget=parts.length>=3&&termIsTarget(parts[1]);
+  const target=termResolveTarget(ds,hasTarget?parts[1]:'after');
+  const text=parts.slice(hasTarget?2:1).join(' ').trim();
   if(!text)throw new Error('Message cannot be empty');
   termAddItem(ds,target,text,time);
 }
@@ -4627,51 +4977,171 @@ function termListDate(ds){
     if(!items.length)return;
     any=true;
     termPrint('  '+g.label+':');
-    items.forEach((item,i)=>termPrint(`    #${i+1} [${item.done?'x':' '}] ${item.text}${item.time?' @ '+formatClockTime(item.time):''}${item.classNum?' · P'+item.classNum:''}`,item.done?'dim':''));
+    items.forEach((item,i)=>termPrint(`    #${i+1} id=${item.id} [${item.done?'x':' '}] ${item.text}${item.time?' @ '+formatClockTime(item.time):''}${item.classNum?' · P'+item.classNum:''}`,item.done?'dim':''));
   });
   if(!any)termPrint('  (no items)','dim');
   const summary=getDayTaskSummary(ds);
   termPrint(`  ${summary.pending} pending / ${summary.total} total`,'dim');
 }
-function termListAll(filter){
-  new Set([
-    ...Object.keys(data.tasks||{}).map(key=>key.split('_')[0]),
-    ...Object.keys(data.freeTasks||{}).map(key=>key.slice(0,10))
-  ]).forEach(ds=>consolidateDayOffTasks(ds));
-  const groups=[];
+function termTaskEntries(){
+  const entries=[];
   Object.entries(data.tasks||{}).forEach(([key,items])=>{
     if(!Array.isArray(items))return;
-    const parts=key.split('_');
-    const ds=parts[0];
-    const label=parts[1]?(/^P\d+$/.test(parts[1])?parts[1]:'P'+parts[1]):'class';
-    items.forEach((item,i)=>groups.push({ds,label,n:i+1,item,key}));
+    const m=String(key).match(/^(\d{4}-\d{2}-\d{2})_P(\d+)$/);
+    items.forEach((item,i)=>entries.push({ds:m?m[1]:'unknown',label:m?'P'+m[2]:'class',key,n:i+1,item}));
   });
   Object.entries(data.freeTasks||{}).forEach(([key,items])=>{
     if(!Array.isArray(items))return;
-    const parts=key.split('-');
-    const ds=parts.slice(0,3).join('-');
-    const label=parts.slice(3).join('-')||'free';
-    items.forEach((item,i)=>groups.push({ds,label,n:i+1,item,key}));
+    const m=String(key).match(/^(\d{4}-\d{2}-\d{2})-(free|lunch|morning|after)$/);
+    items.forEach((item,i)=>entries.push({ds:m?m[1]:'unknown',label:m?m[2]:'free',key,n:i+1,item}));
   });
-  groups.sort((a,b)=>a.ds.localeCompare(b.ds)||a.label.localeCompare(b.label)||a.n-b.n);
-  const shown=filter==='open'?groups.filter(g=>!g.item.done):filter==='done'?groups.filter(g=>g.item.done):groups;
+  return entries;
+}
+function termListAll(filter){
+  const mode=filter==='pending'?'open':filter;
+  const active=termTaskEntries();
+  const archived=(Array.isArray(data.archive)?data.archive:[]).map((item,i)=>({ds:item.date||'unknown',label:item.section||'archive',key:'archive',n:i+1,item,archived:true}));
+  const groups=mode==='archived'?archived:active;
+  let shown=groups;
+  if(mode==='open')shown=groups.filter(g=>!g.item.done);
+  if(mode==='done')shown=groups.filter(g=>g.item.done);
+  shown=shown.slice().sort((a,b)=>a.ds.localeCompare(b.ds)||a.label.localeCompare(b.label)||a.n-b.n);
   if(!shown.length){termPrint('No tasks found','dim');return;}
-  shown.forEach(g=>termPrint(`${g.ds} ${g.label} #${g.n} [${g.item.done?'x':' '}] ${g.item.text}${g.item.time?' @ '+formatClockTime(g.item.time):''}${g.item.classNum?' · P'+g.item.classNum:''}`,g.item.done?'dim':''));
+  shown.forEach(g=>termPrint(`${g.ds} ${g.label} #${g.n} id=${g.item.id} [${g.item.done?'x':' '}] ${g.item.text}${g.item.time?' @ '+formatClockTime(g.item.time):''}${g.item.classNum?' · P'+g.item.classNum:''}`,g.item.done?'dim':''));
   termPrint(`${shown.length} of ${groups.length} tasks`,'dim');
 }
+function termMatchRef(entries,ref){
+  const raw=String(ref||'').trim();
+  const idMatch=raw.match(/^(?:id[:=]\s*)?(\d+(?:\.\d+)?)$/);
+  if(idMatch){
+    const needle=idMatch[1];
+    const exact=entries.filter(e=>String(e.item.id)===needle);
+    if(exact.length===1)return exact[0];
+    if(exact.length>1)throw new Error('ID matches multiple tasks; this should not happen');
+    const prefix=entries.filter(e=>String(e.item.id).startsWith(needle));
+    if(prefix.length===1)return prefix[0];
+    if(prefix.length>1)throw new Error('Ambiguous ID prefix '+needle+' ('+prefix.length+' tasks)');
+    throw new Error('No matching ID: '+needle);
+  }
+  const needle=raw.toLowerCase();
+  const exact=entries.filter(e=>String(e.item.text||'').toLowerCase()===needle);
+  if(exact.length===1)return exact[0];
+  if(exact.length>1)throw new Error('Text matches multiple tasks; use id='+exact.map(e=>e.item.id).join(', '));
+  const partial=entries.filter(e=>String(e.item.text||'').toLowerCase().includes(needle));
+  if(partial.length===1)return partial[0];
+  if(partial.length>1)throw new Error('Ambiguous text "'+raw+'"; use id='+partial.map(e=>e.item.id).join(', '));
+  throw new Error('No matching item: '+ref);
+}
 function termFindItem(ds,target,ref){
-  consolidateDayOffTasks(ds);
   const store=termStoreFor(target);
   const items=store[target.key]||[];
-  const m=String(ref).match(/^#?(\d+)$/);
+  const m=String(ref||'').trim().match(/^#(\d+)$/);
   if(m){
     const n=Number(m[1]);
-    if(n>=1&&n<=items.length)return {item:items[n-1],n,items,store,key:target.key};
+    if(n>=1&&n<=items.length)return {item:items[n-1],n,items,store,key:target.key,ds,label:target.label};
+    throw new Error('No item #'+n+' in '+target.label);
   }
-  const needle=String(ref).toLowerCase();
-  const idx=items.findIndex(item=>String(item.text||'').toLowerCase().includes(needle));
-  if(idx>=0)return {item:items[idx],n:idx+1,items,store,key:target.key};
-  throw new Error('No matching item: '+ref);
+  const entries=items.map((item,i)=>({ds,label:target.label,key:target.key,n:i+1,item}));
+  const found=termMatchRef(entries,ref);
+  return {item:found.item,n:found.n,items,store,key:target.key,ds,label:target.label};
+}
+function termFindAnyItem(ref){
+  const raw=String(ref||'').trim();
+  if(/^#\d+$/.test(raw))throw new Error('Use <date> <target> #n for item numbers; bare IDs work everywhere');
+  return termMatchRef(termTaskEntries(),raw);
+}
+function termSavedItem(id){
+  let found=null;
+  try{
+    const raw=localStorage.getItem(getStorageKey());
+    if(raw){
+      const saved=JSON.parse(raw);
+      [saved?.data?.tasks,saved?.data?.freeTasks].forEach(list=>{
+        Object.values(list||{}).forEach(items=>{
+          if(!Array.isArray(items))return;
+          const match=items.find(item=>String(item?.id)===String(id));
+          if(match)found=match;
+        });
+      });
+    }
+  }catch(err){}
+  return found;
+}
+function termSetDone(found,done){
+  recordHistory();
+  found.item.done=!!done;
+  logTaskEvent(done?'task_completed':'task_reopened',found.item.text,{where:describeTaskKey(found.key)});
+  save();renderWeek();
+  const saved=termSavedItem(found.item.id);
+  if(!saved||!!saved.done!==!!done){termPrint(`Could not verify saved state for id=${found.item.id}`,'err');return false;}
+  termPrint(`${done?'Done':'Reopened'} id=${found.item.id}: ${saved.text}`,'ok');
+  return true;
+}
+function termLocateItem(entry){
+  const real=termTaskEntries().find(e=>String(e.item.id)===String(entry.item.id));
+  if(!real)throw new Error('Task no longer exists: '+entry.item.id);
+  const store=real.key.includes('_')?data.tasks:data.freeTasks;
+  const items=store[real.key]||[];
+  const idx=items.findIndex(item=>String(item.id)===String(entry.item.id));
+  if(idx<0)throw new Error('Task no longer exists: '+entry.item.id);
+  return {item:items[idx],n:idx+1,items,store,key:real.key,ds:real.ds,label:real.label};
+}
+function termMoveItem(found,newDs,newTarget){
+  recordHistory();
+  const moved=found.items.splice(found.n-1,1)[0];
+  if(newTarget.classNum)moved.classNum=newTarget.classNum;
+  else delete moved.classNum;
+  const store=termStoreFor(newTarget);
+  if(!Array.isArray(store[newTarget.key]))store[newTarget.key]=[];
+  store[newTarget.key].push(moved);
+  if(newTarget.classNum)store[newTarget.key].sort((a,b)=>(a.classNum||99)-(b.classNum||99));
+  logTaskEvent('task_moved',moved.text,{from:describeTaskKey(found.key),where:describeTaskKey(newTarget.key)});
+  save();renderWeek();
+  const saved=termSavedItem(moved.id);
+  termPrint(saved?`Moved id=${moved.id}: ${describeTaskKey(found.key)} → ${describeTaskKey(newTarget.key)}`:`Moved id=${moved.id} (verification failed)`,saved?'ok':'err');
+}
+function termArchiveItem(found){
+  recordHistory();
+  const archived=found.items.splice(found.n-1,1)[0];
+  if(!Array.isArray(data.archive))data.archive=[];
+  data.archive.push({...archived,date:found.ds,section:found.label,archivedAt:new Date().toISOString()});
+  logTaskEvent('task_archived',archived.text,{where:describeTaskKey(found.key)});
+  save();renderWeek();
+  const ok=(data.archive||[]).some(item=>String(item.id)===String(archived.id));
+  termPrint(ok?`Archived id=${archived.id}: ${archived.text}`:`Archive failed for id=${archived.id}`,ok?'ok':'err');
+}
+function termFindArchived(ref){
+  const entries=(Array.isArray(data.archive)?data.archive:[]).map((item,i)=>({ds:item.date||'unknown',label:item.section||'archive',key:'archive',n:i+1,item}));
+  if(/^#\d+$/.test(String(ref||'').trim()))throw new Error('Use archive list and an ID to restore an archived task');
+  return termMatchRef(entries,ref);
+}
+function termUnarchive(entry){
+  recordHistory();
+  const item=data.archive.splice(entry.n-1,1)[0];
+  const ds=item.date||toDS(dateOnly(new Date()));
+  const target=termResolveTarget(ds,item.section||'after');
+  const store=termStoreFor(target);
+  if(!Array.isArray(store[target.key]))store[target.key]=[];
+  const restored={...item};
+  delete restored.date; delete restored.section; delete restored.archivedAt;
+  if(target.classNum)restored.classNum=target.classNum;
+  store[target.key].push(restored);
+  logTaskEvent('task_reopened',restored.text,{where:describeTaskKey(target.key)});
+  save();renderWeek();
+  termPrint(`Restored id=${restored.id} to ${describeTaskKey(target.key)}`,'ok');
+}
+function termDoneBefore(ds,token){
+  const targetToken=token?termTargetToken(token):null;
+  if(targetToken&&!termIsTarget(targetToken))throw new Error('Unknown target: '+token);
+  const matches=e=>e.ds<ds&&(!targetToken||termTargetToken(e.label)===targetToken);
+  const entries=termTaskEntries().filter(matches);
+  if(!entries.length){termPrint('No tasks before '+ds,'dim');return;}
+  recordHistory();
+  entries.forEach(e=>{e.item.done=true;});
+  logTaskEvent('task_bulk_done',`${entries.length} task${entries.length===1?'':'s'} before ${ds}`,{where:targetToken||'all'});
+  save();renderWeek();
+  const saved=termTaskEntries().filter(matches).filter(e=>e.item.done).length;
+  termPrint(`Marked ${saved} of ${entries.length} task${entries.length===1?'':'s'} before ${ds} as done`,'ok');
 }
 function termTakeOptions(tokens,names){
   const opts={};
@@ -4847,29 +5317,29 @@ async function termRun(raw){
   if(cmd==='help'||cmd==='?'){termHelp();return;}
   if(cmd==='clear'||cmd==='cls'){termClear();return;}
   if(cmd==='add'){termAddFromTokens(rest);return;}
-  if(tokens.length>=3&&termLooksLikeDate(cmd)){termAddFromTokens(tokens);return;}
+  if(tokens.length>=2&&termLooksLikeDate(cmd)){termAddFromTokens(tokens);return;}
   switch(cmd){
     case 'tasks':{
       const filter=(rest[0]||'all').toLowerCase();
-      if(!['all','open','done','pending'].includes(filter))throw new Error('Usage: tasks [all|open|done]');
-      termListAll(filter==='pending'?'open':filter);
+      if(!['all','open','done','pending','read','archived'].includes(filter))throw new Error('Usage: tasks [all|open|done|archived|read]');
+      termListAll(filter==='pending'?'open':filter==='read'?'all':filter);
       return;
     }
     case 'list':{
       const first=(rest[0]||'all').toLowerCase();
-      if(['all','open','done','pending'].includes(first)){
-        termListAll(first==='pending'?'open':first);
+      if(['all','open','done','pending','read','archived'].includes(first)){
+        termListAll(first==='pending'?'open':first==='read'?'all':first);
         return;
       }
       if(!rest.length)throw new Error('Usage: list <date> [target]');
       const ds=termParseDate(rest[0]);
       if(!ds)throw new Error('Invalid date: '+rest[0]);
       if(!rest[1]){termListDate(ds);return;}
+      if(!termIsTarget(rest[1]))throw new Error('Unknown target: '+rest[1]);
       const target=termResolveTarget(ds,rest[1]);
-      if(!target)throw new Error('Unknown target: '+rest[1]);
       const items=termStoreFor(target)[target.key]||[];
       if(!items.length){termPrint('No items','dim');return;}
-      items.forEach((item,i)=>termPrint(`#${i+1} [${item.done?'x':' '}] ${item.text}${item.time?' @ '+formatClockTime(item.time):''}`));
+      items.forEach((item,i)=>termPrint(`#${i+1} id=${item.id} [${item.done?'x':' '}] ${item.text}${item.time?' @ '+formatClockTime(item.time):''}`));
       return;
     }
     case 'view':{
@@ -4882,26 +5352,32 @@ async function termRun(raw){
       return;
     }
     case 'done':
-    case 'check':{
-      if(rest.length<3)throw new Error('Usage: done <date> <target> <#|text>');
+    case 'check':
+    case 'setdone':
+    case 'setundone':
+    case 'undone':
+    case 'reopen':
+    case 'uncheck':{
+      const done=!['setundone','undone','reopen','uncheck'].includes(cmd);
+      if(!rest.length)throw new Error('Usage: setdone|setundone <date> <target> <id|#n|text>');
       const ds=termParseDate(rest[0]);
-      if(!ds)throw new Error('Invalid date: '+rest[0]);
-      const target=termResolveTarget(ds,rest[1]);
-      if(!target)throw new Error('Unknown target: '+rest[1]);
-      const found=termFindItem(ds,target,rest.slice(2).join(' '));
-      recordHistory();
-      found.item.done=!found.item.done;
-      logTaskEvent(found.item.done?'task_completed':'task_reopened',found.item.text,{where:describeTaskKey(found.key)});
-      save();renderWeek();
-      termPrint(`${found.item.done?'Done':'Reopened'} #${found.n}: ${found.item.text}`,'ok');
+      let found;
+      if(ds){
+        if(rest.length<3)throw new Error('Usage: setdone|setundone <date> <target> <id|#n|text>');
+        if(!termIsTarget(rest[1]))throw new Error('Unknown target: '+rest[1]);
+        found=termFindItem(ds,termResolveTarget(ds,rest[1]),rest.slice(2).join(' '));
+      }else{
+        found=termFindAnyItem(rest.join(' '));
+      }
+      termSetDone(found,done);
       return;
     }
     case 'edit':{
       if(rest.length<4)throw new Error('Usage: edit <date> <target> <#|text> New text [at HH:MM]');
       const ds=termParseDate(rest[0]);
       if(!ds)throw new Error('Invalid date: '+rest[0]);
+      if(!termIsTarget(rest[1]))throw new Error('Unknown target: '+rest[1]);
       const target=termResolveTarget(ds,rest[1]);
-      if(!target)throw new Error('Unknown target: '+rest[1]);
       let parts=rest.slice(2);
       const ref=parts.shift();
       const found=termFindItem(ds,target,ref);
@@ -4924,7 +5400,7 @@ async function termRun(raw){
       if(time)found.item.time=time;
       logTaskEvent('task_edited',text,{where:describeTaskKey(found.key)});
       save();renderWeek();
-      termPrint(`Edited #${found.n}: ${text}${time?' @ '+formatClockTime(time):''}`,'ok');
+      termPrint(`Edited id=${found.item.id}: ${text}${time?' @ '+formatClockTime(time):''}`,'ok');
       return;
     }
     case 'del':
@@ -4933,25 +5409,88 @@ async function termRun(raw){
       if(rest.length<3)throw new Error('Usage: del <date> <target> <#|text>');
       const ds=termParseDate(rest[0]);
       if(!ds)throw new Error('Invalid date: '+rest[0]);
+      if(!termIsTarget(rest[1]))throw new Error('Unknown target: '+rest[1]);
       const target=termResolveTarget(ds,rest[1]);
-      if(!target)throw new Error('Unknown target: '+rest[1]);
       const found=termFindItem(ds,target,rest.slice(2).join(' '));
       recordHistory();
       found.items.splice(found.n-1,1);
       logTaskEvent('task_deleted',found.item.text,{where:describeTaskKey(found.key)});
       save();renderWeek();
-      termPrint(`Deleted #${found.n}: ${found.item.text}`,'ok');
+      termPrint(`Deleted id=${found.item.id}: ${found.item.text}`,'ok');
       return;
     }
     case 'focus':{
       if(rest.length<3)throw new Error('Usage: focus <date> <target> <#|text>');
       const ds=termParseDate(rest[0]);
       if(!ds)throw new Error('Invalid date: '+rest[0]);
+      if(!termIsTarget(rest[1]))throw new Error('Unknown target: '+rest[1]);
       const target=termResolveTarget(ds,rest[1]);
-      if(!target)throw new Error('Unknown target: '+rest[1]);
       const found=termFindItem(ds,target,rest.slice(2).join(' '));
       startTaskTimer(found.item.text);
-      termPrint('Focusing: '+found.item.text,'ok');
+      termPrint(`Focusing id=${found.item.id}: ${found.item.text}`,'ok');
+      return;
+    }
+    case 'move':{
+      const toIndex=rest.findIndex(t=>t.toLowerCase()==='to');
+      if(toIndex<1)throw new Error('Usage: move <date> <target> <id|#n|text> to <date> <target>');
+      const from=rest.slice(0,toIndex);
+      const to=rest.slice(toIndex+1);
+      if(to.length<2)throw new Error('Usage: move <date> <target> <id|#n|text> to <date> <target>');
+      let found;
+      const fromDs=termParseDate(from[0]);
+      if(fromDs){
+        if(from.length<3)throw new Error('Usage: move <date> <target> <id|#n|text> to <date> <target>');
+        if(!termIsTarget(from[1]))throw new Error('Unknown target: '+from[1]);
+        found=termFindItem(fromDs,termResolveTarget(fromDs,from[1]),from.slice(2).join(' '));
+      }else{
+        found=termLocateItem(termFindAnyItem(from.join(' ')));
+      }
+      const newDs=termParseDate(to[0]);
+      if(!newDs)throw new Error('Invalid date: '+to[0]);
+      if(!termIsTarget(to[1]))throw new Error('Unknown target: '+to[1]);
+      termMoveItem(found,newDs,termResolveTarget(newDs,to[1]));
+      return;
+    }
+    case 'archive':
+    case 'arch':{
+      if(!rest.length)throw new Error('Usage: archive <date> <target> <id|#n|text> | archive <id|text>');
+      const ds=termParseDate(rest[0]);
+      if(!ds||rest.length<3){
+        termArchiveItem(termLocateItem(termFindAnyItem(rest.join(' '))));
+        return;
+      }
+      if(!termIsTarget(rest[1]))throw new Error('Unknown target: '+rest[1]);
+      termArchiveItem(termFindItem(ds,termResolveTarget(ds,rest[1]),rest.slice(2).join(' ')));
+      return;
+    }
+    case 'archives':
+    case 'archived':{
+      if(!(data.archive||[]).length){termPrint('No archived tasks','dim');return;}
+      data.archive.forEach((item,i)=>termPrint(`#${i+1} id=${item.id} [${item.done?'x':' '}] ${item.date||'unknown'} ${item.section||'archive'} :: ${item.text}`));
+      termPrint(`${data.archive.length} archived task${data.archive.length===1?'':'s'}`,'dim');
+      return;
+    }
+    case 'unarchive':
+    case 'restore':{
+      if(!rest.length)throw new Error('Usage: unarchive <id|text>');
+      termUnarchive(termFindArchived(rest.join(' ')));
+      return;
+    }
+    case 'donebefore':
+    case 'bulkdone':{
+      if(rest.length<1)throw new Error('Usage: donebefore <date> [target]');
+      const ds=termParseDate(rest[0]);
+      if(!ds)throw new Error('Invalid date: '+rest[0]);
+      termDoneBefore(ds,rest[1]);
+      return;
+    }
+    case 'free':{
+      const value=(rest[0]||'').toLowerCase();
+      if(!value||value==='status'||!['on','off','show','hide'].includes(value)){termPrint(`Free section is ${cfg.hideFree?'hidden':'visible'}`,'dim');return;}
+      recordHistory();
+      cfg.hideFree=['off','hide'].includes(value);
+      save();renderWeek();
+      termPrint(`Free section ${cfg.hideFree?'hidden; new non-class tasks go to Extra Tasks':'visible'}`,'ok');
       return;
     }
     case 'open':
@@ -4959,8 +5498,8 @@ async function termRun(raw){
       if(rest.length<2)throw new Error('Usage: open|close <date> <target>');
       const ds=termParseDate(rest[0]);
       if(!ds)throw new Error('Invalid date: '+rest[0]);
+      if(!termIsTarget(rest[1]))throw new Error('Unknown target: '+rest[1]);
       const target=termResolveTarget(ds,rest[1]);
-      if(!target)throw new Error('Unknown target: '+rest[1]);
       const open=cmd==='open';
       if(open){openSlotKeys.add(target.key);expandedListKeys.add(target.key);}
       else{openSlotKeys.delete(target.key);expandedListKeys.delete(target.key);}
@@ -5210,14 +5749,28 @@ async function termRun(raw){
   }
 }
 // ─── BOOT ────────────────────────────────────────────────
+async function restoreAuthSession(session){
+  if(authBootstrapped || !session || !session.user) return;
+  authBootstrapped = true;
+  await onSignedIn(session.user);
+}
+async function refreshStoredSession(){
+  if(!supaUser)return;
+  try { await supa.auth.refreshSession(); } catch (err) {}
+}
 async function boot(){
   updateThemeButton();
   bindBackButtons();
   document.addEventListener('click',closeColorPalettes);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStoredSession();});
 
-  // Listen for auth state changes (handles token refresh and tab switches)
+  // Listen for auth state changes (handles restored sessions, token refresh and tab switches)
   supa.auth.onAuthStateChange(async (event, session) => {
-    if(event === 'SIGNED_IN' && session && !supaUser){
+    if((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session){
+      if(!supaUser){ supaUser = session.user; updateUserPill(); }
+      await restoreAuthSession(session);
+    }
+    if(event === 'TOKEN_REFRESHED' && session){
       supaUser = session.user;
       updateUserPill();
     }
@@ -5228,14 +5781,15 @@ async function boot(){
       localDirty = false;
       supaUser = null;
       updateUserPill();
+      if(authBootstrapped) showScreen('screen-auth');
     }
   });
 
-  // Check for existing session
+  // Check for an existing persisted session before showing the sign-in screen
   const { data: { session } } = await supa.auth.getSession();
   if(session){
-    await onSignedIn(session.user);
-  } else {
+    await restoreAuthSession(session);
+  } else if(!authBootstrapped){
     cfg = normalizeStateCfg(cfg);
     data = normalizeStateData(data);
     lastSavedState = cloneState();

@@ -489,7 +489,19 @@
     .gpa-result-sub{font-size:11px;color:var(--ts);margin-top:2px}
     .gpa-both{font-size:11px;color:var(--ts);margin-top:8px;padding-top:8px;border-top:1px solid var(--border)}
     .gpa-courses{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
-    .gpa-course{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,.7fr) 28px;gap:6px;align-items:center}
+    .gpa-course{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--surface2)}
+    .gpa-course-head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.7fr) 28px;gap:6px;align-items:center}
+    .gpa-course-length{display:flex;align-items:center;gap:8px}
+    .gpa-length-label{font:700 11px var(--f);color:var(--ts);white-space:nowrap}
+    .gpa-len-wrap{flex:1;min-width:0;max-width:300px}
+    .gpa-grades{display:flex;flex-direction:column;gap:6px}
+    .gpa-grade-group{display:flex;align-items:flex-start;gap:8px}
+    .gpa-group-label{font:700 11px var(--f);color:var(--ts);min-width:92px;padding-top:15px;white-space:nowrap}
+    .gpa-gr-row{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+    .gpa-gr{display:flex;flex-direction:column;gap:2px;flex:0 1 66px;min-width:56px}
+    .gpa-gr-label{font-size:9px;font-weight:700;color:var(--ts);text-align:center}
+    .gpa-gr .app-select-button{padding:6px 18px 6px 5px;font-size:11px;text-align:center}
+    .gpa-gr .app-select-button::after{right:5px}
     .gpa-course input,.gpa-course select{width:100%;min-width:0;padding:8px 7px;border:1.5px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:600 12px var(--f);outline:none}
     .gpa-course input:focus,.gpa-course select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--focus-ring)}
     .gpa-remove{width:28px;height:28px;border-radius:50%;border:none;background:var(--danger-bg);color:var(--danger);cursor:pointer;font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center}
@@ -611,7 +623,7 @@
       #screen-app{height:100dvh}
       .wg{grid-template-columns:minmax(0,1fr);min-width:0;height:auto}
       .wgw{scroll-snap-type:none;scroll-behavior:auto;padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
-      #mobile-actions{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:160;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+      #mobile-actions{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:220;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(0,0,0,.12)}
       #toast{bottom:calc(78px + env(safe-area-inset-bottom,0px))}
       #bulk-undo{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
       .dc{min-height:320px;border-right:none;border-bottom:1px solid var(--border)}
@@ -641,11 +653,17 @@
       .qa-add{min-height:44px}
       .fg input,.fg select,.prow-top input,.app-select-button,.task-time-dropdown-button,.auto-date-button,.timer-settings input,.gpa-course input,.gpa-course select{font-size:16px}
       .fg input,.fg select{padding:11px 14px;min-height:44px}
-      .gpa-course{grid-template-columns:1fr 1fr;gap:6px}
-      .gpa-course .gpa-name{grid-column:1/-1}
-      .gpa-course .gpa-remove{justify-self:end}
+      .gpa-course-head{grid-template-columns:1fr 1fr;gap:6px}
+      .gpa-course-head .gpa-name{grid-column:1/-1}
+      .gpa-course-head .gpa-remove{justify-self:end}
       .gpa-course input,.gpa-course select,.gpa-course .app-select-button{min-height:40px}
       .gpa-course .app-select-button{font-size:16px}
+      .gpa-course-length{flex-wrap:wrap}
+      .gpa-len-wrap{max-width:none;flex:1 1 100%}
+      .gpa-grade-group{flex-direction:column;gap:4px}
+      .gpa-group-label{padding-top:0}
+      .gpa-gr{flex:1 1 56px}
+      .gpa-gr .app-select-button{font-size:13px}
       .prow-top{flex-wrap:wrap}
       .prow-top input{flex:1 1 140px;min-height:40px}
       .auto-date-button{min-height:44px}
@@ -654,10 +672,8 @@
       .timer-settings input{min-height:40px}
       .task-time-picker{width:min(280px,calc(100vw - 16px))}
       .task-time-dropdown-button{min-height:40px}
-      .mo{padding:10px}
-      .md{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);padding:18px 14px;border-radius:14px}
-      #setmod{padding-bottom:calc(73px + env(safe-area-inset-bottom,0px))}
-      #setmod .md{max-height:calc(100vh - 83px);max-height:calc(100dvh - 83px - env(safe-area-inset-bottom,0px))}
+      .mo{padding:10px;padding-bottom:calc(73px + env(safe-area-inset-bottom,0px))}
+      .md{max-height:calc(100vh - 83px);max-height:calc(100dvh - 83px - env(safe-area-inset-bottom,0px));padding:18px 14px;border-radius:14px}
       .digest-list{grid-template-columns:minmax(0,1fr)}
       .digest-day{padding:9px}
       .digest-task .tkc{width:24px;height:24px;flex-basis:24px}
@@ -1183,7 +1199,7 @@
       <summary>MHS grade values</summary>
       <table id="gpa-scale-table"></table>
     </details>
-    <p class="gpa-note">Up to 20 courses. Quality points = grade value × credits. GPA = total quality points ÷ total credits attempted. Unweighted uses the regular-column value; E is 0.0 at every level.</p>
+    <p class="gpa-note">Up to 20 courses. FRHSD final grade: marking periods 80% · TCAs 20%. Course length sets how many MP/TCA grades you can enter (full year 4, three-quarter 3, semester 2, one-quarter 1). Fill marking periods and TCAs for the exact final; the Overall grade is used only when no MP/TCA grades are entered. Quality points = final grade value × credits. GPA = total quality points ÷ total credits attempted. Unweighted uses the regular-column value; E is 0.0 at every level.</p>
     <div class="mda"><button class="btn bs" type="button" onclick="clearGpaCourses()">Reset</button><button class="btn bp" type="button" onclick="closeMod('gpamod')">Close</button></div>
   </div>
 </div>
@@ -1215,10 +1231,10 @@
 </div>
 <button id="bulk-undo" type="button" onclick="runBulkUndo()">Undo last bulk change</button>
 <nav id="mobile-actions" aria-label="Quick actions">
-  <button class="ma-btn" type="button" onclick="openQuickAdd()" aria-label="Add task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
-  <button class="ma-btn" type="button" onclick="termToggle()" aria-label="Open terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg><span>Terminal</span></button>
+  <button class="ma-btn" type="button" onclick="dismissModals();openQuickAdd()" aria-label="Add task"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add</span></button>
+  <button class="ma-btn" type="button" onclick="dismissModals();termToggle()" aria-label="Open terminal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l6-6-6-6M12 19h8"/></svg><span>Terminal</span></button>
   <button class="ma-btn" type="button" onclick="saveCurrentState()" aria-label="Save changes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h12l2 2v14H5z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg><span>Save</span></button>
-  <button class="ma-btn" type="button" onclick="goToday()" aria-label="Go to today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Today</span></button>
+  <button class="ma-btn" type="button" onclick="dismissModals();goToday()" aria-label="Go to today"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Today</span></button>
 </nav>
 <div id="toast"></div>
 <footer class="page-copyright">© 2026 ClasPath. All rights reserved.</footer>
@@ -4744,6 +4760,9 @@ function closeMod(id){
     el.classList.remove('open');
   }
 }
+function dismissModals(){
+  document.querySelectorAll('.mo.open').forEach(o=>closeMod(o.id));
+}
 
 // ─── GPA CALCULATOR ──────────────────────────────────────
 const MAX_GPA_COURSES=20;
@@ -4751,6 +4770,9 @@ const MHS_GRADES=['A+','A','A-','B+','B','B-','C+','C','C-','D+','D','E'];
 const MHS_GPA_BASE={'A+':4.6,'A':4.3,'A-':4.0,'B+':3.6,'B':3.3,'B-':3.0,'C+':2.6,'C':2.3,'C-':2.0,'D+':1.6,'D':1.3,'E':0.0};
 const MHS_GPA_BONUS={regular:0,honors:1.0,ap:1.5};
 const MHS_GPA_LEVELS={regular:'Regular',honors:'Honors',ap:'AP'};
+const GPA_LENGTHS={full:{label:'Full year',mp:4},three:{label:'Three-quarter',mp:3},semester:{label:'Semester',mp:2},quarter:{label:'One-quarter',mp:1}};
+const GPA_MP_WEIGHT=0.8;
+const GPA_TCA_WEIGHT=0.2;
 
 function mhsGpaValue(grade,level='regular'){
   const base=MHS_GPA_BASE[grade];
@@ -4759,12 +4781,37 @@ function mhsGpaValue(grade,level='regular'){
   return base+(MHS_GPA_BONUS[level]||0);
 }
 
+function gpaMean(values){
+  const nums=(Array.isArray(values)?values:[]).map(v=>MHS_GPA_BASE[v]).filter(v=>v!=null);
+  if(!nums.length) return null;
+  return nums.reduce((a,b)=>a+b,0)/nums.length;
+}
+
+function gpaCourseBase(course){
+  const info=GPA_LENGTHS[course?.length]||GPA_LENGTHS.full;
+  const count=info.mp;
+  const mp=gpaMean((course?.markingPeriods||[]).slice(0,count));
+  const tca=gpaMean((course?.tcas||[]).slice(0,count));
+  if(mp!=null&&tca!=null) return mp*GPA_MP_WEIGHT+tca*GPA_TCA_WEIGHT;
+  if(mp!=null) return mp;
+  if(tca!=null) return tca;
+  const legacy=MHS_GPA_BASE[course?.grade];
+  return legacy==null?null:legacy;
+}
+
+function gpaCourseValue(course,weighted=true){
+  const base=gpaCourseBase(course);
+  if(base==null) return null;
+  if(base<=0) return 0;
+  return base+(weighted?(MHS_GPA_BONUS[course?.level]||0):0);
+}
+
 function calculateMhsGpa(courses,weighted=true){
   let credits=0;
   let points=0;
   let counted=0;
   (Array.isArray(courses)?courses:[]).forEach(course=>{
-    const value=mhsGpaValue(course?.grade,weighted?(course?.level||'regular'):'regular');
+    const value=gpaCourseValue(course,weighted);
     const courseCredits=Number(course?.credits);
     if(value==null||!Number.isFinite(courseCredits)||courseCredits<=0) return;
     credits+=courseCredits;
@@ -4774,10 +4821,24 @@ function calculateMhsGpa(courses,weighted=true){
   return {gpa:credits>0?points/credits:null,credits,counted};
 }
 
+function normalizeGpaCourse(course){
+  if(!GPA_LENGTHS[course.length]) course.length='full';
+  const clean=arr=>{
+    const out=Array.isArray(arr)?arr.slice(0,4):[];
+    for(let i=0;i<4;i++) out[i]=MHS_GRADES.includes(out[i])?out[i]:'';
+    return out;
+  };
+  course.markingPeriods=clean(course.markingPeriods);
+  course.tcas=clean(course.tcas);
+  if(course.grade&&!MHS_GRADES.includes(course.grade)) course.grade='';
+  if(!MHS_GPA_LEVELS[course.level]) course.level='regular';
+  return course;
+}
+
 function ensureGpaData(){
   if(!Array.isArray(data.gpaCourses)) data.gpaCourses=[];
   if(data.gpaMode!=='weighted'&&data.gpaMode!=='unweighted') data.gpaMode='weighted';
-  data.gpaCourses=data.gpaCourses.filter(course=>course&&typeof course==='object');
+  data.gpaCourses=data.gpaCourses.filter(course=>course&&typeof course==='object').map(normalizeGpaCourse);
 }
 
 function createGpaCourse(){
@@ -4787,6 +4848,9 @@ function createGpaCourse(){
     grade:'',
     level:'regular',
     credits:5,
+    length:'full',
+    markingPeriods:['','','',''],
+    tcas:['','','',''],
   };
 }
 
@@ -4836,6 +4900,10 @@ function renderGpaMode(){
   }
 }
 
+function gpaGradeOptions(selected){
+  return `<option value="">—</option>${MHS_GRADES.map(grade=>`<option value="${grade}"${selected===grade?' selected':''}>${grade}</option>`).join('')}`;
+}
+
 function renderGpaCourses(){
   const wrap=document.getElementById('gpa-courses');
   if(!wrap)return;
@@ -4848,26 +4916,73 @@ function renderGpaCourses(){
     const id=String(course.id);
     const domId=id.replace(/[^\w-]/g,'');
     const level=course.level||'regular';
-    const gradeLabel=course.grade||'Grade';
+    const length=GPA_LENGTHS[course.length]?course.length:'full';
+    const count=GPA_LENGTHS[length].mp;
+    const gradeLabel=course.grade||'Overall';
     const levelLabel=MHS_GPA_LEVELS[level]||'Regular';
+    const lengthLabel=GPA_LENGTHS[length].label;
+    const mpSelects=Array.from({length:count},(_,i)=>{
+      const sel=course.markingPeriods[i]||'';
+      return `<div class="gpa-gr">
+        <span class="gpa-gr-label">MP${i+1}</span>
+        <div class="app-select" data-select-id="gpa-mp-${domId}-${i}">
+          <select class="app-select-native gpa-mp" onchange="updateGpaGrade('${esc(id)}','mp',${i},this.value)" aria-label="Marking period ${i+1} grade">${gpaGradeOptions(sel)}</select>
+          <button class="app-select-button" type="button">${sel||'—'}</button>
+          <div class="app-select-menu"></div>
+        </div>
+      </div>`;
+    }).join('');
+    const tcaSelects=Array.from({length:count},(_,i)=>{
+      const sel=course.tcas[i]||'';
+      return `<div class="gpa-gr">
+        <span class="gpa-gr-label">TCA${i+1}</span>
+        <div class="app-select" data-select-id="gpa-tca-${domId}-${i}">
+          <select class="app-select-native gpa-tca" onchange="updateGpaGrade('${esc(id)}','tca',${i},this.value)" aria-label="TCA ${i+1} grade">${gpaGradeOptions(sel)}</select>
+          <button class="app-select-button" type="button">${sel||'—'}</button>
+          <div class="app-select-menu"></div>
+        </div>
+      </div>`;
+    }).join('');
     return `<div class="gpa-course" data-id="${esc(id)}">
-      <input class="gpa-name" id="gpa-name-${domId}" type="text" placeholder="Course name" value="${esc(course.name||'')}" oninput="updateGpaCourse('${esc(id)}','name',this.value)" aria-label="Course name"/>
-      <div class="app-select" data-select-id="gpa-grade-${domId}">
-        <select class="app-select-native gpa-grade" onchange="updateGpaCourse('${esc(id)}','grade',this.value)" aria-label="Grade">
-          <option value="">Grade</option>${MHS_GRADES.map(grade=>`<option value="${grade}"${course.grade===grade?' selected':''}>${grade}</option>`).join('')}
-        </select>
-        <button class="app-select-button" type="button">${gradeLabel}</button>
-        <div class="app-select-menu"></div>
+      <div class="gpa-course-head">
+        <input class="gpa-name" id="gpa-name-${domId}" type="text" placeholder="Course name" value="${esc(course.name||'')}" oninput="updateGpaCourse('${esc(id)}','name',this.value)" aria-label="Course name"/>
+        <div class="app-select" data-select-id="gpa-grade-${domId}">
+          <select class="app-select-native gpa-grade" onchange="updateGpaCourse('${esc(id)}','grade',this.value)" aria-label="Overall grade">
+            <option value="">Overall</option>${MHS_GRADES.map(grade=>`<option value="${grade}"${course.grade===grade?' selected':''}>${grade}</option>`).join('')}
+          </select>
+          <button class="app-select-button" type="button">${gradeLabel}</button>
+          <div class="app-select-menu"></div>
+        </div>
+        <div class="app-select" data-select-id="gpa-level-${domId}">
+          <select class="app-select-native gpa-level" onchange="updateGpaCourse('${esc(id)}','level',this.value)" aria-label="Course level">
+            ${Object.entries(MHS_GPA_LEVELS).map(([value,label])=>`<option value="${value}"${level===value?' selected':''}>${label}</option>`).join('')}
+          </select>
+          <button class="app-select-button" type="button">${levelLabel}</button>
+          <div class="app-select-menu"></div>
+        </div>
+        <input class="gpa-credits" type="number" min="0" max="20" step="0.25" value="${esc(course.credits??5)}" oninput="updateGpaCourse('${esc(id)}','credits',this.value)" aria-label="Credits"/>
+        <button class="gpa-remove" type="button" onclick="removeGpaCourse('${esc(id)}')" title="Remove course" aria-label="Remove course">×</button>
       </div>
-      <div class="app-select" data-select-id="gpa-level-${domId}">
-        <select class="app-select-native gpa-level" onchange="updateGpaCourse('${esc(id)}','level',this.value)" aria-label="Course level">
-          ${Object.entries(MHS_GPA_LEVELS).map(([value,label])=>`<option value="${value}"${level===value?' selected':''}>${label}</option>`).join('')}
-        </select>
-        <button class="app-select-button" type="button">${levelLabel}</button>
-        <div class="app-select-menu"></div>
+      <div class="gpa-course-length">
+        <span class="gpa-length-label">Course length</span>
+        <div class="app-select gpa-len-wrap" data-select-id="gpa-length-${domId}">
+          <select class="app-select-native gpa-length" onchange="updateGpaCourse('${esc(id)}','length',this.value)" aria-label="Course length">
+            ${Object.entries(GPA_LENGTHS).map(([value,info])=>`<option value="${value}"${length===value?' selected':''}>${info.label} (${info.mp} MP${info.mp!==1?'s':''})</option>`).join('')}
+          </select>
+          <button class="app-select-button" type="button">${lengthLabel}</button>
+          <div class="app-select-menu"></div>
+        </div>
       </div>
-      <input class="gpa-credits" type="number" min="0" max="20" step="0.25" value="${esc(course.credits??5)}" oninput="updateGpaCourse('${esc(id)}','credits',this.value)" aria-label="Credits"/>
-      <button class="gpa-remove" type="button" onclick="removeGpaCourse('${esc(id)}')" title="Remove course" aria-label="Remove course">×</button>
+      <div class="gpa-grades">
+        <div class="gpa-grade-group">
+          <span class="gpa-group-label">Marking periods</span>
+          <div class="gpa-gr-row">${mpSelects}</div>
+        </div>
+        <div class="gpa-grade-group">
+          <span class="gpa-group-label">TCAs</span>
+          <div class="gpa-gr-row">${tcaSelects}</div>
+        </div>
+      </div>
     </div>`;
   }).join('');
 }
@@ -4938,9 +5053,26 @@ function updateGpaCourse(id,field,value){
     course.grade=MHS_GRADES.includes(value)?value:'';
   } else if(field==='level'){
     course.level=MHS_GPA_LEVELS[value]?value:'regular';
+  } else if(field==='length'){
+    course.length=GPA_LENGTHS[value]?value:'full';
+    save();
+    renderGpaCalculator();
+    return;
   } else if(field==='name'){
     course.name=String(value||'').slice(0,60);
   }
+  save();
+  updateGpaResult();
+}
+
+function updateGpaGrade(id,kind,index,value){
+  ensureGpaData();
+  const course=data.gpaCourses.find(item=>String(item.id)===String(id));
+  if(!course)return;
+  const idx=Number(index);
+  if(!(idx>=0&&idx<4))return;
+  const arr=kind==='tca'?course.tcas:course.markingPeriods;
+  arr[idx]=MHS_GRADES.includes(value)?value:'';
   save();
   updateGpaResult();
 }

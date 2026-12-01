@@ -309,6 +309,9 @@
     .tkc.done::after{content:'✓';color:var(--on-primary);font-size:9px}
     .tkt{font-size:12.5px;flex:1;min-width:0;line-height:1.45;word-break:break-word}
     .tkt.done{text-decoration:line-through;color:var(--ts)}
+    .tkt-stack{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    .tkt-stack .tkt{flex:0 0 auto}
+    .task-meta-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 
     /* add-row: input above, class select + add button grouped on one row */
     .ar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1px solid var(--border);border-radius:9px;padding:5px;background:var(--surface);transition:border-color .15s}
@@ -530,6 +533,13 @@
     .tki.selected{background:var(--pl);border-radius:5px}
     .tki.selected .sel-check{background:var(--primary);border-color:var(--primary)}
     .sec-sel{flex:1 1 auto;order:2;min-width:0;max-width:none;padding:4px 5px;font-size:11px}
+    .sec-select{flex:1 1 auto;order:2;min-width:0;width:auto}
+    .sec-select .sec-select-button{padding:5px 22px 5px 8px;font-size:11px;border-radius:6px;min-height:0;line-height:1.3}
+    .sec-select .sec-select-button::after{right:7px}
+    .after-input-row .sec-select{flex:1 1 auto}
+    .qa-sec-select{flex:1 1 auto;min-width:0;width:auto}
+    .qa-sec-select .sec-select-button{padding:7px 26px 7px 8px;font-size:12px;border-radius:6px}
+    .qa-sec-select .sec-select-button::after{right:9px}
     .drop-hover{outline:2px dashed var(--primary);outline-offset:-2px}
     .bulk-bar{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:210;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shm);padding:8px 10px;gap:6px;align-items:center;max-width:calc(100vw - 20px);flex-wrap:wrap;justify-content:center}
     .bulk-bar.open{display:flex}
@@ -620,6 +630,7 @@
       .ocard{max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto}
       .hr{min-width:0;flex-shrink:1}
       #user-pill{max-width:100px}
+      #user-pill.guest{width:36px;height:36px}
       #screen-app{height:100dvh}
       .wg{grid-template-columns:minmax(0,1fr);min-width:0;height:auto}
       .wgw{scroll-snap-type:none;scroll-behavior:auto;padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))}
@@ -651,6 +662,8 @@
       .ab{min-width:40px;min-height:40px;font-size:16px}
       .qa-text,.qa-sec{min-height:44px;font-size:16px}
       .qa-add{min-height:44px}
+      .qa-sec-select .sec-select-button{min-height:44px}
+      .sec-select .sec-select-button{min-height:40px}
       .fg input,.fg select,.prow-top input,.app-select-button,.task-time-dropdown-button,.auto-date-button,.timer-settings input,.gpa-course input,.gpa-course select{font-size:16px}
       .fg input,.fg select{padding:11px 14px;min-height:44px}
       .gpa-course-head{grid-template-columns:1fr 1fr;gap:6px}
@@ -704,7 +717,13 @@
     .auth-err.show{display:block}
     .auth-ok{font-size:12px;color:var(--ok);background:var(--ok-bg);border-radius:6px;padding:8px 10px;margin-bottom:10px;display:none}
     .auth-ok.show{display:block}
-    .auth-user-pill{display:inline-flex;align-items:center;gap:6px;background:var(--pl);border:1px solid var(--primary);border-radius:20px;padding:3px 10px 3px 6px;font-size:11px;font-weight:600;color:var(--primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+    .auth-user-pill{display:inline-flex;align-items:center;gap:6px;background:var(--pl);border:1px solid var(--primary);border-radius:20px;padding:3px 10px 3px 6px;font-size:11px;font-weight:600;font-family:var(--f);color:var(--primary);white-space:nowrap;overflow:hidden;max-width:150px;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+    .auth-user-pill:hover{background:var(--hover-blue)}
+    .auth-user-pill .icon{width:15px;height:15px;flex-shrink:0}
+    .auth-user-pill #user-pill-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+    .auth-user-pill.guest{width:28px;height:28px;padding:0;justify-content:center;background:none;border:none;border-radius:50%;color:var(--ts)}
+    .auth-user-pill.guest:hover{background:var(--surface2);color:var(--text)}
+    .auth-user-pill.guest #user-pill-label{display:none}
     .sync-dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex-shrink:0}
     .sync-dot.syncing{background:var(--primary);animation:pulse 1s infinite}
     .sync-dot.err{background:var(--danger)}
@@ -855,18 +874,18 @@
       <button class="active-timer" id="active-timer" title="Open active timer" onclick="openTimer()"><span class="active-timer-dot"></span><span id="active-timer-label">00:00</span></button>
       </div>
       <div class="toolbar-row">
-      <div class="tool-group" aria-label="History controls"><button class="icb" title="Undo" onclick="undoAction()">↶</button><button class="icb" title="Redo" onclick="redoAction()">↷</button></div>
+      <div class="tool-group" aria-label="History controls"><button class="icb" title="Undo" aria-label="Undo" onclick="undoAction()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><button class="icb" title="Redo" aria-label="Redo" onclick="redoAction()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button></div>
       <button class="icb" title="GPA calculator" aria-label="GPA calculator" onclick="openGpaCalculator()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5L2 9z"/><path d="M6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/><path d="M22 9v6"/></svg></button>
-      <button class="icb" id="select-btn" title="Multi-select tasks" aria-label="Multi-select tasks" onclick="toggleSelectMode()">☑</button>
+      <button class="icb" id="select-btn" title="Multi-select tasks" aria-label="Multi-select tasks" onclick="toggleSelectMode()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l2.5 2.5L16 9"/></svg></button>
       <button class="save-btn" id="save-btn" title="Save changes" aria-label="Save changes" onclick="saveCurrentState()"><span>Save</span><span class="unsaved-dot" id="save-dot" aria-hidden="true"></span></button>
       <button class="sync-status" id="sync-status" type="button" title="Cloud sync status" aria-label="Cloud sync status" onclick="syncNow()">
         <span class="sync-dot local" id="sync-dot"></span>
         <span id="sync-status-label">Local only</span>
       </button>
-      <div id="user-pill" class="auth-user-pill" style="display:none;cursor:pointer" onclick="openSettings()" title="Signed in — click for settings">
-        <span id="user-pill-label">…</span>
-      </div>
-      <button class="icb settings-gear-btn" id="settings-gear-btn" title="Settings" aria-label="Settings" onclick="openSettings()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      <button id="user-pill" class="auth-user-pill guest" type="button" onclick="openSettings()" title="Settings" aria-label="Settings">
+        <span id="user-pill-label"></span>
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
       <button class="icb term-btn-top" id="term-tab" title="Command terminal" aria-label="Command terminal" aria-controls="term-panel" aria-expanded="false" onclick="termToggle()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></button>
       </div>
     </div>
@@ -1106,7 +1125,7 @@
   <div class="md" style="max-width:380px">
     <h2>Move task</h2><p class="mds" id="move-summary"></p>
     <div class="fg"><label for="move-date">Date</label><input id="move-date" type="date" /></div>
-    <div class="fg"><label for="move-section">Section</label><select id="move-section"></select></div>
+    <div class="fg"><label for="move-section">Section</label><div class="app-select" data-select-id="move-section"><select id="move-section" class="app-select-native" aria-label="Section"></select><button class="app-select-button" type="button">Extra Tasks</button><div class="app-select-menu"></div></div></div>
     <div class="mda"><button class="btn bs" onclick="closeMod('movemod')">Cancel</button><button class="btn bp" onclick="confirmMoveModal()">Move</button></div>
   </div>
 </div>
@@ -1120,7 +1139,7 @@
     <div class="qa-addbox">
       <input id="qa-text" class="qa-text" type="text" maxlength="200" aria-label="Task" placeholder="What needs doing?" onkeydown="if(event.key==='Enter'){event.preventDefault();submitQuickAdd();}" />
       <div class="qa-addrow">
-        <select id="qa-section" class="qa-sec" aria-label="Where"></select>
+        <div class="app-select qa-sec-select" data-select-id="qa-section"><select id="qa-section" class="app-select-native qa-sec" aria-label="Where"></select><button class="app-select-button sec-select-button" type="button">Extra Tasks</button><div class="app-select-menu"></div></div>
         <button class="btn bp qa-add" onclick="submitQuickAdd()">Add task</button>
       </div>
     </div>
@@ -1887,10 +1906,15 @@ function updateUserPill(){
       || (supaUser.email || '').replace(/@frhsdplanner\.app$/, '')
       || '…';
     label.textContent = name;
-    pill.style.display = '';
+    pill.classList.remove('guest');
+    pill.title = `Settings — ${name}`;
+    pill.setAttribute('aria-label', `Settings — ${name}`);
     document.getElementById('signout-btn').style.display = '';
   } else {
-    pill.style.display = 'none';
+    label.textContent = '';
+    pill.classList.add('guest');
+    pill.title = 'Settings';
+    pill.setAttribute('aria-label', 'Settings');
     const sb = document.getElementById('signout-btn');
     if(sb) sb.style.display = 'none';
     setSyncDot('local');
@@ -2424,6 +2448,9 @@ const ICON_PATHS = {
   gear:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="7" cy="18" r="2"/>',
   rocket:'<path d="M12 2c3 3 4 7 4 11l-4 4-4-4c0-4 1-8 4-11z"/><path d="M8 13l-4 4 4 1M16 13l4 4-4 1"/><circle cx="12" cy="9" r="1.5"/>',
   check:'<path d="M20 6L9 17l-5-5"/>',
+  select:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12l2.5 2.5L16 9"/>',
+  undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  redo:'<path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
   plus:'<path d="M12 5v14M5 12h14"/>',
   pencil:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   history:'<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 7v5l3 2"/>',
@@ -2459,35 +2486,43 @@ function getDayTaskSummary(ds){
   let total = 0;
   let pending = 0;
 
+  const addList=list=>{
+    const stats=getTaskStatsForList(list);
+    total+=stats.total;
+    pending+=stats.pending;
+  };
+  const addAutos=items=>{
+    total+=items.length;
+    pending+=items.filter(item=>!isAutoDone(item.date,item.id)).length;
+  };
+
   if(!off && letter){
     Object.keys(data.tasks).forEach(key => {
       if(!key.startsWith(`${ds}_P`)) return;
       const periodNum=Number((key.match(/_P(\d+)$/)||[])[1]);
       if(!isPeriodVisible(periodNum)) return;
-      const stats = getTaskStatsForList(data.tasks[key]);
-      total += stats.total;
-      pending += stats.pending;
+      addList(data.tasks[key]);
     });
-  }
-
-  const visibleFreeKeys = [`${ds}-free`,`${ds}-lunch`,`${ds}-morning`,`${ds}-after`];
-  visibleFreeKeys.forEach(key => {
-    const stats = getTaskStatsForList(data.freeTasks[key]);
-    total += stats.total;
-    pending += stats.pending;
-  });
-
-  const automationItems = [];
-  if(off){
-    automationItems.push(...getAutoTasksForFreeDay(date));
-  } else if(letter){
-    for(let pNum=1;pNum<=visiblePeriodCount();pNum++) automationItems.push(...getAutoTasksForSlot(date,pNum));
-    automationItems.push(...getAutoTasksForLunch(date), ...getAutoTasksForAfter(date), ...getAutoTasksForMorning(date));
+    addList(data.freeTasks[`${ds}-morning`]);
+    addAutos(getAutoTasksForMorning(date));
+    for(let pNum=1;pNum<=visiblePeriodCount();pNum++) addAutos(getAutoTasksForSlot(date,pNum));
+    addList(data.freeTasks[`${ds}-lunch`]);
+    addAutos(getAutoTasksForLunch(date));
+    addList(data.freeTasks[`${ds}-after`]);
+    addAutos(getAutoTasksForAfter(date));
+    if(!cfg.hideFree && (data.freeTasks[`${ds}-free`]||[]).length) addList(data.freeTasks[`${ds}-free`]);
   } else {
-    automationItems.push(...getAutoTasksForFreeDay(date));
+    if(!cfg.hideFree){
+      addList(data.freeTasks[`${ds}-free`]);
+      addAutos(getAutoTasksForFreeDay(date));
+    }
+    addList(data.freeTasks[`${ds}-after`]);
+    if(off?cfg.hideFree:true) addAutos(getAutoTasksForAfter(date));
+    if(off && (data.freeTasks[`${ds}-morning`]||[]).length){
+      addList(data.freeTasks[`${ds}-morning`]);
+      addAutos(getAutoTasksForMorning(date));
+    }
   }
-  total += automationItems.length;
-  pending += automationItems.filter(item => !isAutoDone(item.date,item.id)).length;
 
   return { total, pending };
 }
@@ -3248,6 +3283,7 @@ function renderWeek(){
   }
 
   bindTaskDropDelegates(grid);
+  bindAppSelects();
   restoreOpenSlotKeys();
   if(centerDayColumnOnRender){
     const wrapper=grid.parentElement;
@@ -3710,8 +3746,38 @@ function bindAppSelects(){
       closeTaskTimePicker(); closeAppSelects();
       refreshAppSelect(wrapper);
       const rect=button.getBoundingClientRect();
-      wrapper.classList.toggle('menu-up',window.innerHeight-rect.bottom<190);
+      const menu=wrapper.querySelector('.app-select-menu');
+      const modal=wrapper.closest('.md');
+      const menuLimit=modal?modal.getBoundingClientRect().bottom:window.innerHeight;
+      const menuUp=wrapper.classList.contains('qa-sec-select')||menuLimit-rect.bottom<190;
+      wrapper.classList.toggle('menu-up',menuUp);
       wrapper.classList.add('open');
+      if(menu){
+        let container=wrapper.parentElement, cbRect=null;
+        while(container && container!==document.body && container!==document.documentElement){
+          const cs=getComputedStyle(container);
+          if((cs.transform&&cs.transform!=='none')||(cs.perspective&&cs.perspective!=='none')||(cs.filter&&cs.filter!=='none')){
+            cbRect=container.getBoundingClientRect();
+            break;
+          }
+          container=container.parentElement;
+        }
+        const cbLeft=cbRect?cbRect.left:0;
+        const cbTop=cbRect?cbRect.top:0;
+        const cbBottom=cbRect?cbRect.bottom:window.innerHeight;
+        menu.style.position='fixed';
+        menu.style.zIndex='350';
+        menu.style.left=(rect.left-cbLeft)+'px';
+        menu.style.right='auto';
+        menu.style.width=rect.width+'px';
+        if(menuUp){
+          menu.style.top='auto';
+          menu.style.bottom=(cbBottom-rect.top+4)+'px';
+        }else{
+          menu.style.top=(rect.bottom+4-cbTop)+'px';
+          menu.style.bottom='auto';
+        }
+      }
       const outside=click=>{if(!wrapper.contains(click.target))closeAppSelects();};
       document.addEventListener('mousedown',outside);
       appSelectCleanup=()=>document.removeEventListener('mousedown',outside);
@@ -3994,7 +4060,8 @@ function sectionOptions(ds){
 function sectionSelectHTML(ds,selected,id){
   const opts=sectionOptions(ds);
   const value=opts.some(o=>o.v===selected)?selected:'after';
-  return `<select class="ai sec-sel" id="${id}" aria-label="Section">${opts.map(o=>`<option value="${o.v}"${o.v===value?' selected':''}>${esc(o.t)}</option>`).join('')}</select>`;
+  const current=opts.find(o=>o.v===value)||opts[0];
+  return `<div class="app-select sec-select" data-select-id="${id}"><select class="app-select-native sec-sel" id="${id}" aria-label="Section">${opts.map(o=>`<option value="${o.v}"${o.v===value?' selected':''}>${esc(o.t)}</option>`).join('')}</select><button class="app-select-button sec-select-button" type="button">${esc(current?.t||'Extra Tasks')}</button><div class="app-select-menu"></div></div>`;
 }
 function addFromRow(key){
   const inp=document.getElementById(`ti-${key}`);
@@ -4021,6 +4088,9 @@ function syncQuickAddSections(){
   const opts=sectionOptions(dateInput.value);
   sectionSelect.innerHTML=opts.map(o=>`<option value="${o.v}">${esc(o.t)}</option>`).join('');
   sectionSelect.value=opts.some(o=>o.v===previous)?previous:'after';
+  bindAppSelects();
+  const wrap=sectionSelect.closest('.app-select');
+  if(wrap)refreshAppSelect(wrap);
 }
 function openQuickAdd(ds){
   const dateInput=document.getElementById('qa-date');
@@ -4162,7 +4232,12 @@ function taskRowHTML(key,t,showClass){
   const timeLabel=t.time?`<span class="task-time">${formatClockTime(t.time)}</span>`:'';
   const badge=showClass?taskClassBadge(t):'';
   const dueBadge=isNextMorningTaskKey(key)?`<span class="task-due-am" title="Due tomorrow morning — finish it tonight">due AM</span>`:'';
-  return `<div class="tkc${done}" onclick="event.stopPropagation();setTaskDone('${key}',${t.id},${t.done?'false':'true'})" tabindex="0" title="Mark ${t.done?'open':'done'}"></div><span class="sel-check" onclick="event.stopPropagation();toggleTaskSelection('${key}',${t.id})" title="Select task">✓</span><span class="task-drag" draggable="true" ondragstart="taskDragStart(event,'${key}',${t.id})" title="Drag to move">⋮⋮</span>${timeLabel}${badge}${dueBadge}<span class="tkt${done}">${esc(t.text)}</span><span class="task-tools"><button class="task-settings-btn" onclick="event.stopPropagation();openTaskEditor('${kind}','${key}',${t.id})" title="Task options · id=${t.id}">${svgIcon('gear','icon-sm')}</button></span>`;
+  const textHTML=`<span class="tkt${done}">${esc(t.text)}</span>`;
+  const meta=`${timeLabel}${badge}${dueBadge}`;
+  const content=badge
+    ? `<div class="tkt-stack"><div class="task-meta-line">${meta}</div>${textHTML}</div>`
+    : `${meta}${textHTML}`;
+  return `<div class="tkc${done}" onclick="event.stopPropagation();setTaskDone('${key}',${t.id},${t.done?'false':'true'})" tabindex="0" title="Mark ${t.done?'open':'done'}"></div><span class="sel-check" onclick="event.stopPropagation();toggleTaskSelection('${key}',${t.id})" title="Select task">✓</span><span class="task-drag" draggable="true" ondragstart="taskDragStart(event,'${key}',${t.id})" title="Drag to move">⋮⋮</span>${content}<span class="task-tools"><button class="task-settings-btn" onclick="event.stopPropagation();openTaskEditor('${kind}','${key}',${t.id})" title="Task options · id=${t.id}">${svgIcon('gear','icon-sm')}</button></span>`;
 }
 function setTaskDone(key,id,done){
   const t=uiFindTask(key,id); if(!t||t.done===!!done)return;
@@ -4367,6 +4442,9 @@ function openMoveModal(refs,defaultDs){
   const dateInput=document.getElementById('move-date'); if(dateInput)dateInput.value=ds;
   const sectionSelect=document.getElementById('move-section');
   if(sectionSelect)sectionSelect.innerHTML=sectionOptions(ds).map(o=>`<option value="${o.v}">${esc(o.t)}</option>`).join('');
+  bindAppSelects();
+  const sectionWrap=sectionSelect?.closest('.app-select');
+  if(sectionWrap)refreshAppSelect(sectionWrap);
   const summary=document.getElementById('move-summary');
   if(summary){
     const single=refs.length===1?uiFindTask(refs[0].key,refs[0].id):null;

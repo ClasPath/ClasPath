@@ -621,7 +621,7 @@
       .tool-group .icb{width:32px;height:32px}
       .save-btn,.active-timer{min-height:36px;flex:0 0 auto}
       .view-option{min-height:34px;padding:7px 10px}
-      .term-panel{top:auto;left:0;right:0;bottom:0;width:100%;max-height:min(48dvh,420px);border-right:none;border-top:1px solid var(--border);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.2);transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s linear .25s}
+      .term-panel{top:auto;left:0;right:0;bottom:0;width:100%;max-height:min(36dvh,300px);border-right:none;border-top:1px solid var(--border);border-radius:16px 16px 0 0;box-shadow:0 -10px 30px rgba(0,0,0,.2);transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s linear .25s}
       .term-panel.open{transform:translateY(0);transition:transform .25s cubic-bezier(.2,.8,.2,1),visibility 0s}
       .term-panel.term-min{max-height:none;height:auto}
       .term-panel.term-min .term-out,.term-panel.term-min .term-in-row{display:none}
@@ -656,6 +656,8 @@
       .task-time-dropdown-button{min-height:40px}
       .mo{padding:10px}
       .md{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);padding:18px 14px;border-radius:14px}
+      #setmod{padding-bottom:calc(73px + env(safe-area-inset-bottom,0px))}
+      #setmod .md{max-height:calc(100vh - 83px);max-height:calc(100dvh - 83px - env(safe-area-inset-bottom,0px))}
       .digest-list{grid-template-columns:minmax(0,1fr)}
       .digest-day{padding:9px}
       .digest-task .tkc{width:24px;height:24px;flex-basis:24px}

@@ -310,15 +310,27 @@
     .tkt{font-size:12.5px;flex:1;min-width:0;line-height:1.45;word-break:break-word}
     .tkt.done{text-decoration:line-through;color:var(--ts)}
 
-    /* add-row: input + button — input shrinks, button stays fixed */
-    .ar{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+    /* add-row: input above, class select + add button grouped on one row */
+    .ar{display:flex;flex-wrap:wrap;gap:5px;align-items:center;border:1px solid var(--border);border-radius:9px;padding:5px;background:var(--surface);transition:border-color .15s}
+    .ar:focus-within{border-color:var(--primary)}
     .ai{flex:1 1 100%;order:1;min-width:0;font-size:13px;padding:6px 8px;border:1px solid var(--border);border-radius:5px;outline:none;font-family:var(--f);background:var(--surface2);color:var(--text);transition:border-color .15s,background .15s}
     .ai:focus{border-color:var(--primary);background:var(--surface)}
     .ab{flex-shrink:0;order:3;margin-left:auto;padding:6px 11px;border-radius:5px;border:none;background:var(--primary);color:var(--on-primary);cursor:pointer;font-size:12px;font-family:var(--f);font-weight:700;transition:background .15s;white-space:nowrap;line-height:1}
     .ab:hover{background:var(--pd)}
 
     /* Extra Tasks timing row */
-    .after-input-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;align-items:center}
+    .after-input-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px;align-items:center;border:1px solid var(--border);border-radius:9px;padding:5px;background:var(--surface);transition:border-color .15s}
+    .after-input-row:focus-within{border-color:var(--primary)}
+
+    /* Quick add: task text above, class select + add action grouped on one row */
+    .qa-addbox{border:1px solid var(--border);border-radius:10px;padding:7px;background:var(--surface2);transition:border-color .15s}
+    .qa-addbox:focus-within{border-color:var(--primary)}
+    .qa-text{width:100%;box-sizing:border-box;font-size:13px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;outline:none;font-family:var(--f);background:var(--surface);color:var(--text);transition:border-color .15s}
+    .qa-text:focus{border-color:var(--primary)}
+    .qa-addrow{display:flex;gap:6px;align-items:center;margin-top:7px}
+    .qa-sec{flex:1 1 auto;min-width:0;font-size:12px;padding:7px 8px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-family:var(--f);outline:none;transition:border-color .15s}
+    .qa-sec:focus{border-color:var(--primary)}
+    .qa-add{flex-shrink:0;min-height:34px;padding:7px 14px}
     @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
 
     /* ── Modals ── */
@@ -625,6 +637,8 @@
       .tkc.done::after{font-size:13px}
       .ai{min-height:40px;font-size:16px}
       .ab{min-width:40px;min-height:40px;font-size:16px}
+      .qa-text,.qa-sec{min-height:44px;font-size:16px}
+      .qa-add{min-height:44px}
       .fg input,.fg select,.prow-top input,.app-select-button,.task-time-dropdown-button,.auto-date-button,.timer-settings input,.gpa-course input,.gpa-course select{font-size:16px}
       .fg input,.fg select{padding:11px 14px;min-height:44px}
       .gpa-course{grid-template-columns:1fr 1fr;gap:6px}
@@ -834,6 +848,7 @@
       <div id="user-pill" class="auth-user-pill" style="display:none;cursor:pointer" onclick="openSettings()" title="Signed in — click for settings">
         <span id="user-pill-label">…</span>
       </div>
+      <button class="icb settings-gear-btn" id="settings-gear-btn" title="Settings" aria-label="Settings" onclick="openSettings()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
       <button class="icb term-btn-top" id="term-tab" title="Command terminal" aria-label="Command terminal" aria-controls="term-panel" aria-expanded="false" onclick="termToggle()"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M12.5 15H17"/></svg></button>
       </div>
     </div>
@@ -1083,10 +1098,15 @@
   <div class="md" style="max-width:380px">
     <h2>Quick add</h2><p class="mds">Add a task without scrolling to its day.</p>
     <div class="fg"><label for="qa-date">Date</label><input id="qa-date" type="date" onchange="syncQuickAddSections()" /></div>
-    <div class="fg"><label for="qa-section">Where</label><select id="qa-section"></select></div>
-    <div class="fg"><label for="qa-text">Task</label><input id="qa-text" type="text" maxlength="200" placeholder="What needs doing?" onkeydown="if(event.key==='Enter'){event.preventDefault();submitQuickAdd();}" /></div>
     <div class="fg"><label for="qa-time">Time (optional)</label><input id="qa-time" type="time" /></div>
-    <div class="mda"><button class="btn bs" onclick="closeMod('quickaddmod')">Cancel</button><button class="btn bp" onclick="submitQuickAdd()">Add task</button></div>
+    <div class="qa-addbox">
+      <input id="qa-text" class="qa-text" type="text" maxlength="200" aria-label="Task" placeholder="What needs doing?" onkeydown="if(event.key==='Enter'){event.preventDefault();submitQuickAdd();}" />
+      <div class="qa-addrow">
+        <select id="qa-section" class="qa-sec" aria-label="Where"></select>
+        <button class="btn bp qa-add" onclick="submitQuickAdd()">Add task</button>
+      </div>
+    </div>
+    <div class="mda"><button class="btn bs" onclick="closeMod('quickaddmod')">Cancel</button></div>
   </div>
 </div>
 

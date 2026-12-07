@@ -4257,6 +4257,7 @@ function uiMoveTask(fromKey,id,toKey,skipHistory=false){
   if(toStore==='tasks')delete task.classNum;
   else if(sourceP&&(toKey.endsWith('-free')||toKey.endsWith('-after')))task.classNum=Number(sourceP[1]);
   else delete task.classNum;
+  task.updatedAt=Date.now();
   data[toStore][toKey].push(task);
   if(toStore==='freeTasks'&&task.classNum)data[toStore][toKey].sort((a,b)=>(a.classNum||99)-(b.classNum||99));
   logTaskEvent('task_moved',task.text,{where:describeTaskKey(toKey),from:describeTaskKey(fromKey)});

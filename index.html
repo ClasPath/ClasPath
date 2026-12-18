@@ -217,7 +217,7 @@
     .view-option.active{background:var(--surface);color:var(--primary);box-shadow:var(--sh)}
     .view-option:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
     .wgw{flex:1;overflow:auto}
-    .wg{display:grid;grid-template-columns:repeat(7,minmax(160px,1fr));min-width:1120px;height:100%}
+    .wg{--day-count:7;display:grid;grid-template-columns:repeat(var(--day-count),minmax(160px,1fr));min-width:calc(var(--day-count) * 160px);height:100%}
     .wg.view-refresh{animation:view-refresh .28s ease-out}
     @keyframes view-refresh{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
     @media(prefers-reduced-motion:reduce){
@@ -912,8 +912,8 @@
         <button class="st" data-t="24h">24-hour</button>
       </div>
     </div>
-    <div class="fg"><label>Lists shown</label>
-      <div class="stt list-count-options" id="ss-list-count" role="group" aria-label="Period lists shown">
+    <div class="fg"><label>Days shown</label>
+      <div class="stt list-count-options" id="ss-day-count" role="group" aria-label="Days shown">
         <button class="st" type="button" data-count="1">1</button>
         <button class="st" type="button" data-count="2">2</button>
         <button class="st" type="button" data-count="3">3</button>
@@ -922,7 +922,7 @@
         <button class="st" type="button" data-count="6">6</button>
         <button class="st" type="button" data-count="7">7</button>
       </div>
-      <p class="mds" style="margin:6px 0 0">Choose 1-7 period lists. Hidden lists keep their classes and tasks.</p>
+      <p class="mds" style="margin:6px 0 0">Show 1-7 days at a time. The app defaults to 7.</p>
     </div>
     <div class="fg"><label>Theme</label>
       <div class="stt" id="ss-theme">
@@ -1443,7 +1443,7 @@ async function submitAuth(){
 // ── Called after successful sign-in ───────────────────
 const VALUE_MAPS = ['autoDone','dayModes','dayOv','dayOff','dayOn'];
 
-function defaultCfg(){ return { school:'early', periods:[], automations:[], viewMode:'week', timeFormat:'12h', hideFree:false, listCount:7 }; }
+function defaultCfg(){ return { school:'early', periods:[], automations:[], viewMode:'week', timeFormat:'12h', hideFree:false, dayCount:7 }; }
 function defaultData(){
   return {
     tasks:{}, freeTasks:{}, archive:[], autoDone:{}, dayModes:{}, dayOv:{}, dayOff:{}, dayOn:{},
@@ -1463,7 +1463,9 @@ function normalizeStateData(value){
 function normalizeStateCfg(value){
   const result = { ...defaultCfg(), ...(value || {}) };
   if(!Array.isArray(result.automations)) result.automations=[];
-  result.listCount=clampListCount(result.listCount);
+  const legacy = value && value.dayCount==null && value.listCount!=null ? value.listCount : result.dayCount;
+  result.dayCount=clampDayCount(legacy);
+  delete result.listCount;
   return result;
 }
 function cloneState(){ return JSON.parse(JSON.stringify({cfg,data})); }
@@ -2113,7 +2115,7 @@ function getStorageKey(){
 }
 
 // ─── STATE ───────────────────────────────────────────────
-let cfg = { school:'early', periods:[], automations:[], viewMode:'week', timeFormat:'12h', hideFree:false, listCount:7 };
+let cfg = { school:'early', periods:[], automations:[], viewMode:'week', timeFormat:'12h', hideFree:false, dayCount:7 };
 // automations: [{id, type:'class'|'weekday'|'letter', match:periodNum|[weekdayNums]|[letters], text, time, enabled}]
 
 let data = {
@@ -2426,9 +2428,9 @@ function nextMorningPending(ds){
 function isNextMorningTaskKey(key){
   return key===nextMorningKey(toDS(new Date()));
 }
-function fmtWk(s){
-  const e=addDays(s,6),mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return s.getMonth()===e.getMonth()?`${mo[s.getMonth()]} ${s.getDate()}–${e.getDate()}`:`${mo[s.getMonth()]} ${s.getDate()} – ${mo[e.getMonth()]} ${e.getDate()}`;
+function fmtWk(s,count=7){
+  const e=addDays(s,Math.max(0,count-1)),mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return s.getMonth()===e.getMonth()?`${mo[s.getMonth()]} ${s.getDate()}�?"${e.getDate()}`:`${mo[s.getMonth()]} ${s.getDate()} �?" ${mo[e.getMonth()]} ${e.getDate()}`;
 }
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;')}
 
@@ -2746,12 +2748,13 @@ function initOnboarding(){
 }
 
 // ─── PERIOD ROWS ─────────────────────────────────────────
-function clampListCount(value){
+function clampDayCount(value){
   const n=Number(value);
   return Number.isFinite(n)?Math.min(7,Math.max(1,Math.round(n))):7;
 }
-function visiblePeriodCount(){ return clampListCount(cfg.listCount); }
-function isPeriodVisible(num){ return Number(num)<=visiblePeriodCount(); }
+function visibleDayCount(){ return clampDayCount(cfg.dayCount); }
+function visiblePeriodCount(){ return 7; }
+function isPeriodVisible(){ return true; }
 
 function buildPForm(listId){
   const list=document.getElementById(listId);
@@ -3115,11 +3118,14 @@ function renderWeek(){
   grid.innerHTML='';
   const today=dateOnly(new Date());
   const viewMode=['centered','upcoming'].includes(cfg.viewMode)?cfg.viewMode:'week';
-  const viewStart=viewMode==='centered'?addDays(wkStart,-3):wkStart;
-  document.getElementById('wklabel').textContent=fmtWk(viewStart);
+  const dayCount=visibleDayCount();
+  const centeredOffset=Math.floor(dayCount/2);
+  const viewStart=viewMode==='centered'?addDays(wkStart,-centeredOffset):wkStart;
+  document.getElementById('wklabel').textContent=fmtWk(viewStart,dayCount);
   syncViewModeButtons();
+  grid.style.setProperty('--day-count', String(dayCount));
 
-  for(let i=0;i<7;i++){
+  for(let i=0;i<dayCount;i++){
     const date=addDays(viewStart,i);
     const isWknd=WE.has(date.getDay());
     const isToday=date.getTime()===today.getTime();
@@ -4331,6 +4337,7 @@ function toggleSelectMode(force){
   document.body.classList.toggle('sel-mode',next);
   if(!next)selectedTasks.clear();
   updateBulkBar(); renderWeek();
+  toast(next?'Select mode on':'Select mode off');
 }
 function toggleTaskSelection(key,id){
   const ref=`${key}|${id}`;
@@ -4689,8 +4696,8 @@ function applySettingsFromUI(){
   cfg.timeFormat=timeFormat==='24h'?'24h':'12h';
   const free=document.querySelector('#ss-free .st.active')?.dataset.t;
   cfg.hideFree=free==='hide';
-  const count=document.querySelector('#ss-list-count .st.active')?.dataset.count;
-  if(count)cfg.listCount=clampListCount(count);
+  const dayCount=document.querySelector('#ss-day-count .st.active')?.dataset.count;
+  if(dayCount)cfg.dayCount=clampDayCount(dayCount);
   const theme=document.querySelector('#ss-theme .st.active')?.dataset.t;
   if(theme==='dark'||theme==='light'){
     cfg.theme=theme;
@@ -4760,12 +4767,10 @@ function initSettings(){
     t.classList.add('active');
     applySettingsFromUI();
   }));
-  document.querySelectorAll('#ss-list-count .st').forEach(t=>t.addEventListener('click',()=>{
-    document.querySelectorAll('#ss-list-count .st').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('#ss-day-count .st').forEach(t=>t.addEventListener('click',()=>{
+    document.querySelectorAll('#ss-day-count .st').forEach(x=>x.classList.remove('active'));
     t.classList.add('active');
-    collectP('splist');
-    cfg.listCount=clampListCount(t.dataset.count);
-    buildPForm('splist');
+    cfg.dayCount=clampDayCount(t.dataset.count);
     applySettingsFromUI();
   }));
   document.querySelectorAll('.mo').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)closeMod(o.id)}));
@@ -4781,7 +4786,7 @@ function openSettings(){
   document.querySelectorAll('#ss-time-format .st').forEach(t=>t.classList.toggle('active',t.dataset.t===(cfg.timeFormat||'12h')));
   document.querySelectorAll('#ss-free .st').forEach(t=>t.classList.toggle('active',t.dataset.t===(cfg.hideFree?'hide':'show')));
   document.querySelectorAll('#ss-theme .st').forEach(t=>t.classList.toggle('active',t.dataset.t===(document.documentElement.dataset.theme==='dark'?'dark':'light')));
-  document.querySelectorAll('#ss-list-count .st').forEach(t=>t.classList.toggle('active',Number(t.dataset.count)===visiblePeriodCount()));
+  document.querySelectorAll('#ss-day-count .st').forEach(t=>t.classList.toggle('active',Number(t.dataset.count)===visibleDayCount()));
   syncViewModeButtons();
   buildPForm('splist');
   renderSettingsAutomationSummary();
@@ -4797,11 +4802,11 @@ function saveSets(){
   cfg.timeFormat=timeFormat==='24h'?'24h':'12h';
   const free=document.querySelector('#ss-free .st.active')?.dataset.t;
   cfg.hideFree=free==='hide';
-  const count=document.querySelector('#ss-list-count .st.active')?.dataset.count;
-  if(count)cfg.listCount=clampListCount(count);
+  const dayCount=document.querySelector('#ss-day-count .st.active')?.dataset.count;
+  if(dayCount)cfg.dayCount=clampDayCount(dayCount);
   const theme=document.querySelector('#ss-theme .st.active')?.dataset.t;
   if(theme==='dark'||theme==='light'){cfg.theme=theme;applyTheme(theme);}
-  collectP('splist'); save(); closeMod('setmod'); renderWeek(); toast('Settings saved ✓');
+  collectP('splist'); save(); closeMod('setmod'); renderWeek(); toast('Settings saved �o"');
 }
 function clearAll(){
   if(!confirm('Clear all data on this device? This will also sign you out.'))return false;
